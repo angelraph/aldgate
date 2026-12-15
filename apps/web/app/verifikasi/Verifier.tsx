@@ -22,6 +22,9 @@ export function Verifier() {
   const [draws, setDraws] = useState<{ commitment: string; seed?: string; seedOk: boolean | null; draws: DrawRow[] } | null>(null);
   const [att, setAtt] = useState<{ rows: AttestationRow[]; ok: boolean | null; supported: boolean } | null>(null);
   const [circleInput, setCircleInput] = useState("");
+  // Every event is checked; only the first rows are drawn until asked, so the
+  // page stays quick on a phone. A broken row always shows.
+  const [showAll, setShowAll] = useState(false);
   const circleName = (src.events.find((e) => e.type === "circle_created")?.payload as { name?: string } | undefined)?.name ?? "Arisan";
   const [err, setErr] = useState("");
 
@@ -46,8 +49,23 @@ export function Verifier() {
     }
   }, []);
 
+  // The first check waits until the page has painted and the browser is idle,
+  // so hashing the record never competes with loading the page. Later checks
+  // (tamper, reset, another circle) run at once.
+  const [first, setFirst] = useState(true);
   useEffect(() => {
-    run(src);
+    if (!first) {
+      run(src);
+      return;
+    }
+    const go = () => { setFirst(false); run(src); };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(go, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(go, 300);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src, run]);
 
   const tamper = () => {
@@ -192,7 +210,7 @@ export function Verifier() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {chain.rows.map((r) => (
+                {chain.rows.filter((r, i) => showAll || i < 20 || !r.ok).map((r) => (
                   <tr key={r.seq} className={r.ok ? "" : "bg-[#fdeeee]"}>
                     <td className="hash px-4 py-2 text-muted">{r.seq}</td>
                     <td className="px-4 py-2 font-medium">{r.type}</td>
@@ -205,6 +223,11 @@ export function Verifier() {
               </tbody>
             </table>
           </div>
+          {!showAll && chain.rows.length > 20 && (
+            <button onClick={() => setShowAll(true)} className="w-full border-t border-line px-4 py-3 text-sm font-semibold text-jade hover:bg-paper">
+              <L id={`Tampilkan semua ${chain.rows.length} kejadian (semuanya sudah diperiksa)`} en={`Show all ${chain.rows.length} events (all of them are already checked)`} />
+            </button>
+          )}
         </div>
       )}
 
