@@ -25,6 +25,10 @@ export const circles = pgTable("circles", {
   bidRound: integer("bid_round"),
   bidPhase: text("bid_phase", { enum: ["commit", "reveal"] }),
   windowSeconds: integer("window_seconds").notNull(),
+  // Optional schedule. With it, each round opens on its own windowSeconds
+  // before its meeting, so the window closes as the members meet.
+  cadence: text("cadence", { enum: ["week", "month"] }),
+  firstMeetAt: timestamp("first_meet_at", { withTimezone: true }),
   status: text("status", { enum: ["forming", "active", "completed", "dissolved"] }).notNull(),
   inviteCode: text("invite_code").notNull(),
   seedCommitment: text("seed_commitment").notNull(),

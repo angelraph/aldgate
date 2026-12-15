@@ -23,6 +23,7 @@ export type Circle = {
   id: string; name: string; status: string; shareBase: string; shareIdr: string; size: number;
   orderMode: string; keyMode: string; guarantee: boolean; feeBase: string; windowSeconds: number;
   seedCommitment: string; seedRevealed: string | null; currentRound: number; currentRoundId: string | null;
+  cadence?: "week" | "month" | null; firstMeetAt?: string | null; nextOpensAt?: string | null;
   attestor: string | null; inviteCode?: string; asset: string; decimals?: number; chain?: "testnet" | "mainnet";
   bidding: null | { round: number; phase: string | null; maxDiscountBase: string; bids: { memberId: string; status: string; discountBase?: string }[] };
   members: Member[]; rounds: Round[];

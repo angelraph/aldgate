@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { LangProvider } from "@/lib/lang";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
+import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
 // Self-hosted subsets (Latin, Latin-1, punctuation, arrows, check marks), cut
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Nav />
           <main>{children}</main>
           <Footer />
+          <PwaRegister />
         </LangProvider>
       </body>
     </html>

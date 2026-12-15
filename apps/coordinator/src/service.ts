@@ -166,9 +166,14 @@ export class Service {
     keyMode?: "payer" | "coordinator";
     guarantee?: boolean;
     feeIdr?: bigint;
+    cadence?: "week" | "month";
+    firstMeetAt?: Date;
     treasurer: { displayName: string; phone: string; nodePubkey: string; joinNonce: string; stallName?: string };
   }) {
     if (!input.name.trim()) throw bad("name", "Circle needs a name");
+    if (input.cadence && !input.firstMeetAt) throw bad("schedule", "A schedule needs the first meeting date");
+    if (input.firstMeetAt && input.firstMeetAt.getTime() < this.now().getTime() - 86400_000) throw bad("schedule", "The first meeting is in the past");
+    if (input.cadence === "week" && input.windowSeconds > 6 * 86400) throw bad("window", "A weekly circle needs a window of 6 days or less");
     if (input.size < 2 || input.size > 50) throw bad("size", "A circle has 2 to 50 members");
     if (input.shareIdr < 1000n) throw bad("share", "Share is too small");
     try {
@@ -205,6 +210,8 @@ export class Service {
         guarantee,
         feeBase,
         windowSeconds: input.windowSeconds,
+        cadence: input.cadence ?? null,
+        firstMeetAt: input.cadence ? input.firstMeetAt ?? null : null,
         status: "forming",
         inviteCode: newInviteCode(),
         seedCommitment: commitment,
@@ -963,7 +970,33 @@ export class Service {
    *    holds expire on their own (Fiber refunds the payer). Record that.
    * 5. Roll, renew and forfeit guarantees; sync fee holds.
    */
+  /** When round n is due to open on the circle's schedule, or null without one. */
+  plannedOpen(circle: { cadence: "week" | "month" | null; firstMeetAt: Date | null; windowSeconds: number }, n: number): Date | null {
+    if (!circle.cadence || !circle.firstMeetAt) return null;
+    const meet = new Date(circle.firstMeetAt);
+    if (circle.cadence === "week") meet.setUTCDate(meet.getUTCDate() + 7 * (n - 1));
+    else meet.setUTCMonth(meet.getUTCMonth() + (n - 1));
+    return new Date(meet.getTime() - circle.windowSeconds * 1000);
+  }
+
+  /** Open rounds whose scheduled time has come. The treasurer can still open early by hand. */
+  async openScheduled() {
+    const due = await this.db.select().from(circles).where(eq(circles.status, "active"));
+    for (const c of due) {
+      if (!c.cadence || c.bidPhase) continue;
+      const round = await this.currentRound(c.id);
+      // Only first attempts: a round that failed is reopened by the treasurer, who knows why.
+      if (!round || round.status !== "scheduled" || round.attempt > 1) continue;
+      const at = this.plannedOpen(c, round.number);
+      if (!at || this.now().getTime() < at.getTime()) continue;
+      const [t] = await this.db.select().from(members).where(and(eq(members.circleId, c.id), eq(members.isTreasurer, true)));
+      if (!t) continue;
+      await this.openRound({ memberId: t.id, circleId: c.id, isTreasurer: true }).catch(() => {});
+    }
+  }
+
   async sweep() {
+    await this.openScheduled().catch(() => {});
     const now = this.now().getTime();
     const open = await this.db.select().from(rounds).where(inArray(rounds.status, ["invoicing", "collecting", "ready"]));
     for (const r of open) {
@@ -1384,6 +1417,11 @@ export class Service {
       seedRevealed: circle.seedRevealed,
       currentRound: circle.currentRound,
       currentRoundId: current?.id ?? null,
+      cadence: circle.cadence,
+      firstMeetAt: circle.firstMeetAt?.toISOString() ?? null,
+      nextOpensAt: current && current.status === "scheduled" && current.attempt === 1 && circle.status === "active"
+        ? this.plannedOpen(circle, current.number)?.toISOString() ?? null
+        : null,
       attestor: this.opts.attestor?.publicKeyHex ?? null,
       inviteCode: viewer?.isTreasurer && viewer.circleId === circleId ? circle.inviteCode : undefined,
       asset: this.opts.assetSymbol ?? (this.opts.asset === null ? "CKB" : "RUSD"),

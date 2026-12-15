@@ -10,6 +10,7 @@ import { checkChain, type LedgerEvent as VerifyEvent } from "@/lib/verify";
 import { NodeGate } from "@/components/app/NodeGate";
 import { useBrowserNode } from "@/lib/browserNode";
 import { payShare, useAgents } from "@/lib/memberAgent";
+import { PushToggle } from "@/components/app/PushToggle";
 
 type Mine = {
   round: number; attempt: number; roundStatus?: string; isRecipient: boolean;
@@ -57,7 +58,10 @@ export function CircleScreen() {
   const recipient = round ? circle.members.find((m) => m.id === round.recipientId) : undefined;
   const locked = round?.contributions.filter((c) => ["locked", "settled", "covered"].includes(c.status)).length ?? 0;
   const left = round?.closesAt ? Math.max(0, new Date(round.closesAt).getTime() - now) : null;
-  const clock = left === null ? "" : `${Math.floor(left / 3_600_000)}:${String(Math.floor((left % 3_600_000) / 60_000)).padStart(2, "0")}:${String(Math.floor((left % 60_000) / 1000)).padStart(2, "0")}`;
+  const clock = left === null ? "" : span(left, t);
+  const closeAt = round?.closesAt ? when(round.closesAt, t) : "";
+  const nextAt = circle.nextOpensAt ? new Date(circle.nextOpensAt).getTime() : null;
+  const covered = round?.contributions.filter((c) => c.status === "covered") ?? [];
 
   return (
     <div className="space-y-8">
@@ -85,7 +89,18 @@ export function CircleScreen() {
               </div>
               <div className="text-right">
                 <StatusPill s={round.status} />
-                {clock && ["invoicing", "collecting", "ready"].includes(round.status) && <p className="hash mt-1 text-muted">⏱ {clock}</p>}
+                {clock && ["invoicing", "collecting", "ready"].includes(round.status) && (
+                  <p className="mt-1 text-xs text-muted" title={closeAt}>
+                    <L id={`tutup dalam ${clock}`} en={`closes in ${clock}`} />
+                    <span className="block">{closeAt}</span>
+                  </p>
+                )}
+                {round.status === "scheduled" && nextAt && (
+                  <p className="mt-1 text-xs text-muted">
+                    <L id={`dibuka otomatis dalam ${span(Math.max(0, nextAt - now), t)}`} en={`opens by itself in ${span(Math.max(0, nextAt - now), t)}`} />
+                    <span className="block">{when(circle.nextOpensAt!, t)}</span>
+                  </p>
+                )}
               </div>
             </div>
             <div className="px-5 pt-4">
@@ -105,12 +120,26 @@ export function CircleScreen() {
                   </button>
                 </li>
               ))}
-              {round.contributions.length === 0 && <li className="px-3 py-4 text-sm text-muted"><L id="Putaran belum dibuka bendahara." en="The treasurer has not opened this round yet." /></li>}
+              {round.contributions.length === 0 && (
+                <li className="px-3 py-4 text-sm text-muted">
+                  {nextAt
+                    ? <L id="Putaran ini dibuka sendiri sesuai jadwal. Bendahara juga bisa membukanya lebih awal." en="This round opens by itself on schedule. The treasurer can also open it early." />
+                    : <L id="Putaran belum dibuka bendahara." en="The treasurer has not opened this round yet." />}
+                </li>
+              )}
             </ul>
+            {covered.length > 0 && (
+              <p className="border-t border-line px-5 py-4 text-sm">
+                <span className="font-semibold text-signal"><L id="Ada yang tidak setor." en="Someone did not pay." /></span>{" "}
+                <L id={`${covered.map((c) => name(c.memberId)).join(", ")} melewatkan putaran ini. Jaminan mereka yang sudah terkunci menutup setorannya, jadi penerima tetap dapat pot penuh. Ini tercatat di rapor mereka.`}
+                  en={`${covered.map((c) => name(c.memberId)).join(", ")} skipped this round. Their locked guarantee covered the share, so the recipient still got the full pot. It shows on their report.`} />
+              </p>
+            )}
           </div>
 
           <div className="space-y-4">
             {session && <NodeGate compact />}
+            {session && <PushToggle token={session.token} />}
             <MyShare mine={mine} asset={circle.asset} circleId={circle.id} session={!!session} onPaid={reload} />
             <div className="card p-5">
               <p className="eyebrow text-muted"><L id="Catatan berantai" en="Chained record" /></p>
@@ -166,6 +195,20 @@ export function CircleScreen() {
       {proof && recipient && <ProofDrawer c={proof} payeeKey={circle.members.find((m) => m.id === round?.recipientId)?.nodePubkey ?? ""} onClose={() => setProof(null)} />}
     </div>
   );
+}
+
+function span(ms: number, t: (id: string, en: string) => string) {
+  const d = Math.floor(ms / 86_400_000);
+  const h = Math.floor((ms % 86_400_000) / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  const s = Math.floor((ms % 60_000) / 1000);
+  if (d > 0) return t(`${d} hari ${h} jam`, `${d}d ${h}h`);
+  if (h > 0) return t(`${h} jam ${m} menit`, `${h}h ${m}m`);
+  return t(`${m} menit ${s} detik`, `${m}m ${s}s`);
+}
+
+function when(iso: string, t: (id: string, en: string) => string) {
+  return new Date(iso).toLocaleString(t("id-ID", "en-GB"), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 function MyShare({ mine, asset, circleId, session, onPaid }: { mine: Mine; asset: string; circleId: string; session: boolean; onPaid: () => void }) {

@@ -75,6 +75,9 @@ export function CreateCircle() {
         keyMode: "payer",
         guarantee: order !== "lelang",
         feeIdr: "1000",
+        // Rounds then open by themselves, one window before each meeting.
+        cadence: every,
+        firstMeetAt: new Date(first + "T19:00:00").toISOString(),
         treasurer: { displayName: me.trim(), phone, nodePubkey: nodeKey.toLowerCase(), joinNonce: randomHex32() },
       });
       saveSession({ circleId: r.circleId, memberId: r.memberId, token: r.token, name: me.trim(), circleName: name.trim(), treasurer: true });

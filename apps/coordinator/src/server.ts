@@ -30,6 +30,7 @@ import { hubLiquidity } from "./liquidity.js";
 import { registerDemoRoom, type DemoRoomOptions } from "./bots.js";
 import { registerTopup } from "./topup.js";
 import { registerRouteHints } from "./routehints.js";
+import { registerPush } from "./push.js";
 
 export function hubInspector(url: string): InvoiceInspector {
   return {
@@ -199,6 +200,8 @@ export async function buildServer(opts: {
       keyMode: z.enum(["payer", "coordinator"]).optional(),
       guarantee: z.boolean().optional(),
       feeIdr: z.coerce.bigint().optional(),
+      cadence: z.enum(["week", "month"]).optional(),
+      firstMeetAt: z.coerce.date().optional(),
       treasurer: memberInput,
     }).parse(req.body);
     return ok(reply, await service.createCircle(b));
@@ -406,6 +409,12 @@ export async function buildServer(opts: {
   });
   if (opts.demoRoom) registerDemoRoom(app, service, { ...opts.demoRoom, asset });
   if (opts.hubRpcUrl) registerRouteHints(app, opts.hubRpcUrl);
+  registerPush(app, {
+    db,
+    dataDir: opts.dataDir,
+    webUrl: (opts.webOrigin ?? "").split(",").map((s) => s.trim()).find((s) => s.startsWith("https://")) ?? "https://aldgate-five.vercel.app",
+    authenticate: (t) => service.authenticate(t),
+  });
   if (opts.hubRpcUrl && network().chain === "testnet" && opts.topup !== false) registerTopup(app, opts.hubRpcUrl, opts.dataDir);
   return { app, service };
 }

@@ -111,6 +111,8 @@ alter table circles add column if not exists fee_base bigint not null default 0;
 alter table circles add column if not exists bid_round integer;
 alter table circles add column if not exists bid_phase text;
 alter table rounds add column if not exists discount_base bigint not null default 0;
+alter table circles add column if not exists cadence text;
+alter table circles add column if not exists first_meet_at timestamptz;
 alter table contributions alter column payment_hash drop not null;
 alter table contributions alter column preimage_enc drop not null;
 

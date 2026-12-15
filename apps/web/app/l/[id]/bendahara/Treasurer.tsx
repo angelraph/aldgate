@@ -16,6 +16,7 @@ export function Treasurer() {
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState("");
+  const [nudged, setNudged] = useState<Record<string, "sent" | "recent" | "none">>({});
 
   if (!circle) return <div className="space-y-4"><Offline />{error ? <p className="text-signal">{error}</p> : <p className="text-muted">…</p>}</div>;
   if (!session?.treasurer) {
@@ -59,6 +60,12 @@ export function Treasurer() {
     `Hi ${n}, only your share is left for round ${round?.number} of *${circle.name}*. The window closes ${closes}. If it is not complete, every share comes back automatically, so nobody loses. Thanks!`,
   );
   const wa = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+  // "Ingatkan" sends a push to the member's phone (if they turned alerts on)
+  // and opens WhatsApp with the reminder text, so it always reaches them.
+  const remind = async (memberId: string) => {
+    const r = await api<{ sent: boolean; hasDevice: boolean; reason?: string }>("POST", `/push/remind/${memberId}`, undefined, session.token).catch(() => null);
+    setNudged((x) => ({ ...x, [memberId]: r?.hasDevice ? (r.sent ? "sent" : "recent") : "none" }));
+  };
 
   return (
     <div className="space-y-6">
@@ -104,7 +111,15 @@ export function Treasurer() {
             <StatusPill s={round.status} />
           </div>
           {round.status === "scheduled" && (
-            <button disabled={!!busy} onClick={() => act("open", "/round/open")} className="btn btn-primary h-12 w-full"><L id="Buka jendela setor" en="Open the collection window" /></button>
+            <>
+              {circle.nextOpensAt && (
+                <p className="text-sm text-muted">
+                  <L id={`Sesuai jadwal, putaran ini dibuka sendiri ${new Date(circle.nextOpensAt).toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. Anggota diberi tahu lewat notifikasi. Kamu juga bisa membukanya sekarang.`}
+                    en={`On schedule, this round opens by itself on ${new Date(circle.nextOpensAt).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. Members get an alert. You can also open it now.`} />
+                </p>
+              )}
+              <button disabled={!!busy} onClick={() => act("open", "/round/open")} className="btn btn-primary h-12 w-full"><L id={circle.nextOpensAt ? "Buka sekarang" : "Buka jendela setor"} en={circle.nextOpensAt ? "Open now" : "Open the collection window"} /></button>
+            </>
           )}
           {["invoicing", "collecting"].includes(round.status) && (
             <>
@@ -115,7 +130,9 @@ export function Treasurer() {
                     <li key={c.id} className="flex items-center gap-3 px-4 py-2.5">
                       <span className="flex-1 font-medium">{name(c.memberId)}</span>
                       <StatusPill s={c.status} />
-                      <a href={wa(reminder(name(c.memberId)))} target="_blank" rel="noreferrer" className="text-xs font-semibold text-jade underline"><L id="Ingatkan" en="Remind" /></a>
+                      {nudged[c.memberId] === "sent" && <span className="text-xs text-jade"><L id="notifikasi terkirim" en="alert sent" /></span>}
+                      {nudged[c.memberId] === "recent" && <span className="text-xs text-muted"><L id="baru diingatkan" en="reminded recently" /></span>}
+                      <a href={wa(reminder(name(c.memberId)))} onClick={() => void remind(c.memberId)} target="_blank" rel="noreferrer" className="text-xs font-semibold text-jade underline"><L id="Ingatkan" en="Remind" /></a>
                     </li>
                   ))}
                 </ul>
