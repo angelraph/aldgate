@@ -10,6 +10,7 @@ const COLS = [
       ["/coba", "Coba sekarang", "Try it now"],
       ["/buat", "Buat arisan", "Start a circle"],
       ["/saya", "Arisanku", "My circles"],
+      ["/dompet", "Dompet Fiber", "Fiber wallet"],
       ["/harga", "Harga", "Pricing"],
       ["/bandingkan", "Bandingkan", "Compare"],
     ],

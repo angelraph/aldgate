@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 // Pages that run a Fiber node in the browser need cross-origin isolation
 // (SharedArrayBuffer for the WASM node). Marketing pages do not, so they keep
 // normal headers and load third-party fonts and images freely.
-const isolated = ["/coba", "/buat", "/gabung/:path*", "/l/:path*", "/saya"];
+const isolated = ["/coba", "/buat", "/gabung/:path*", "/l/:path*", "/saya", "/dompet"];
 
 const config: NextConfig = {
   transpilePackages: ["@aldgate/fiber"],

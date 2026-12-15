@@ -68,6 +68,12 @@ importers:
       '@aldgate/fiber':
         specifier: workspace:*
         version: link:../../packages/fiber
+      '@fiber-pay/sdk':
+        specifier: 0.3.3
+        version: 0.3.3(@nervosnetwork/fiber-js@0.10.1)
+      '@nervosnetwork/fiber-js':
+        specifier: 0.10.1
+        version: 0.10.1
       geist:
         specifier: ^1.10.0
         version: 1.10.0(next@16.5.1(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))

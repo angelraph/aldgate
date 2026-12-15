@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@aldgate/fiber": "workspace:*",
+    "@fiber-pay/sdk": "0.3.3",
+    "@nervosnetwork/fiber-js": "0.10.1",
     "geist": "^1.10.0",
     "motion": "^15.0.2",
     "next": "^16.5.1",

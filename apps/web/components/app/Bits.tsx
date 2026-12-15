@@ -24,7 +24,8 @@ export function NodeKeyField({ value, onChange }: { value: string; onChange: (v:
       <input value={value} onChange={(e) => { onChange(e.target.value.trim()); if (PUBKEY.test(e.target.value.trim())) saveNodeKey(e.target.value.trim()); }}
         placeholder="02…" spellCheck={false} className="hash h-12 w-full rounded-2xl border border-line bg-paper px-4 outline-none focus:border-jade" />
       <p className="mt-2 text-xs text-muted">
-        <L id="Dari node_info di node Fiber-mu. Setoranmu hanya bisa dibayar ke node penerima, dan pot hanya bisa masuk ke node ini." en="From node_info on your Fiber node. Your shares can only pay the recipient's node, and your pot can only land on this one." />
+        <L id="Dari node_info di node Fiber-mu. Setoranmu hanya bisa dibayar ke node penerima, dan pot hanya bisa masuk ke node ini." en="From node_info on your Fiber node. Your shares can only pay the recipient's node, and your pot can only land on this one." />{" "}
+        <Link href="/dompet" className="font-semibold text-jade underline"><L id="Belum punya node? Nyalakan satu di browser ini." en="No node yet? Start one in this browser." /></Link>
       </p>
     </div>
   );

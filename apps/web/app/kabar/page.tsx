@@ -6,6 +6,15 @@ export const metadata: Metadata = { title: "Kabar", description: "Catatan peruba
 
 const ENTRIES: { date: string; tag: [string, string, "jade" | "brass" | "muted"]; id: string; en: string; points: [string, string][] }[] = [
   {
+    date: "15 Des 2026, 13:00", tag: ["Dompet", "Wallet", "jade"],
+    id: "Node Fiber di browser, dibuka dengan passkey", en: "A Fiber node in the browser, opened with a passkey",
+    points: [
+      ["Halaman /dompet menjalankan node Fiber testnet sungguhan di tab peramban dan langsung terhubung ke peer testnet publik", "The /dompet page runs a real Fiber testnet node in the browser tab and connects to public testnet peers"],
+      ["Kunci node dibuka dengan passkey, tanpa frasa rahasia. Peramban tanpa dukungan passkey memakai kata sandi lokal", "Node keys open with a passkey, no seed phrase. Browsers without passkey support use a local password"],
+      ["Kunci publik node otomatis terisi saat membuat atau bergabung ke arisan", "The node's public key fills itself in when you start or join a circle"],
+    ],
+  },
+  {
     date: "15 Des 2026, 07:20", tag: ["Protokol", "Protocol", "jade"],
     id: "Lelang, jalur masuk otomatis, ruang juri", en: "Lelang, just-in-time inbound, judge room",
     points: [

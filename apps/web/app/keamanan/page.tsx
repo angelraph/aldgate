@@ -46,7 +46,7 @@ const LIVE: [string, string, Status][] = [
   ["Arisan penuh lewat API koordinator (batal, ulang, 3 putaran lunas)", "Full arisan through the coordinator API (cancel, retry, 3 rounds settled)", "live"],
   ["Pemeriksaan tagihan lewat hub, konfirmasi dua sisi, catatan berantai, kocok", "Invoice checks via the hub, two-sided confirmation, chained record, draw", "live"],
   ["Setoran dalam RUSD (stablecoin dolar di testnet)", "Shares in RUSD (testnet dollar stablecoin)", "building"],
-  ["Node Fiber di peramban dengan passkey", "Fiber node in the browser with a passkey", "building"],
+  ["Node Fiber di peramban dengan passkey (/dompet, kata sandi lokal bila passkey tidak didukung)", "Fiber node in the browser with a passkey (/dompet, local password where passkeys are unsupported)", "live"],
   ["Kunci di node penyetor dan kesaksian hub bertanda tangan", "Payer-held keys and signed hub attestation", "live"],
   ["Jaminan bergulir di CKB testnet", "Rolling guarantee on CKB testnet", "live"],
   ["Biaya platform Rp1.000 sebagai pembayaran Fiber sendiri, ikut batal bila putaran batal", "Rp1,000 platform fee as its own Fiber payment, refunded if the round is cancelled", "live"],
