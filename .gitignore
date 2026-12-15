@@ -22,3 +22,6 @@ next-env.d.ts
 __pycache__/
 /data/
 /data-mainnet/
+
+# written by next dev
+apps/web/AGENTS.md

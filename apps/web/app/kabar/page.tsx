@@ -6,6 +6,28 @@ export const metadata: Metadata = { title: "Kabar", description: "Catatan peruba
 
 const ENTRIES: { date: string; tag: [string, string, "jade" | "brass" | "muted"]; id: string; en: string; points: [string, string][] }[] = [
   {
+    date: "15 Des 2026, 19:00", tag: ["Aplikasi", "App", "jade"],
+    id: "Jadwal, notifikasi, dan aplikasi di layar utama", en: "Schedules, phone alerts and a home screen app",
+    points: [
+      ["Bendahara memilih mingguan atau bulanan dan tanggal kumpul pertama. Setiap putaran dibuka sendiri satu jendela setor sebelum kumpul", "The treasurer picks weekly or monthly and the first meeting date. Each round opens by itself one collection window before the meeting"],
+      ["Notifikasi saat waktunya setor, saat pot terkumpul, saat lunas atau kembali, dan enam jam sebelum tutup bagi yang belum setor. Diuji sampai muncul di PC Windows", "Alerts when it is time to pay, when the pot is ready, when a round pays out or refunds, and six hours before closing for anyone who has not paid. Tested until it showed on a Windows PC"],
+      ["Tombol Ingatkan bendahara sampai ke ponsel anggota sekaligus membuka WhatsApp", "The treasurer's Remind button reaches the member's phone and opens WhatsApp too"],
+      ["Bisa dipasang ke layar utama, dan tanpa sinyal tetap terbuka ke halaman yang menjelaskan uang terkunci tetap aman", "Installs to the home screen, and without signal opens a page that explains locked money stays safe"],
+      ["Situs memakai bahasa Inggris untuk peramban yang bukan bahasa Indonesia", "The site opens in English for browsers that are not set to Indonesian"],
+    ],
+  },
+  {
+    date: "15 Des 2026, 14:00", tag: ["Protokol", "Protocol", "jade"],
+    id: "Tiga dompet peramban, satu putaran penuh, tanpa bot", en: "Three browser wallets, one full round, no bots",
+    points: [
+      ["Tiga dompet di tiga tab peramban membuat dan bergabung ke arisan lewat situs, dua membayar dengan satu ketukan, dan peramban penerima melunasi pot sendiri: 200 menjadi 206,06 CKB", "Three wallets in three browser tabs created and joined a circle through the site, two paid with one tap, and the recipient's browser settled the pot by itself: 200 to 206.06 CKB"],
+      ["Isi saldo uji satu ketukan: Aldgate mengirim cadangan on chain, hub membuka saluran, dan 200 CKB uji tiba lewat Fiber dalam sekitar dua menit", "One tap test top up: Aldgate sends the on chain reserve, the hub opens a channel, and 200 test CKB arrive over Fiber in about two minutes"],
+      ["Hub memberi tahu dompet penyetor hop terakhir ke penerima, sehingga anggota yang salurannya baru dibuka langsung bisa dibayar", "The hub tells the paying wallet the last hop to the payee, so a member whose channel just opened can be paid at once"],
+      ["Saluran yang macet setelah halaman dimuat ulang tersambung ulang sendiri ke hub", "A channel stuck after a page reload reconnects to the hub by itself"],
+      ["Hub dan koordinator mainnet berjalan di server sendiri, terpisah dari testnet. Dana mainnet hanya ada di dompet anggota dan bisa ditarik kapan saja", "A mainnet hub and coordinator run on our own server, apart from testnet. Mainnet money only sits in members' wallets and can be withdrawn any time"],
+    ],
+  },
+  {
     date: "15 Des 2026, 13:00", tag: ["Dompet", "Wallet", "jade"],
     id: "Node Fiber di browser, dibuka dengan passkey", en: "A Fiber node in the browser, opened with a passkey",
     points: [

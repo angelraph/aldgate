@@ -17,6 +17,11 @@ const ROUTES: [string, string, string, string][] = [
   ["GET", "/round/cancel-list", "Hash yang harus dibatalkan setelah waktu habis", "Hashes to cancel after the window closes"],
   ["GET", "/circles/:id/ledger", "Catatan berantai lengkap", "The full chained record"],
   ["GET", "/ws?circle=", "Kabar langsung lewat WebSocket", "Live updates over WebSocket"],
+  ["POST", "/route/hints", "Hop terakhir dari hub ke penerima, agar anggota baru langsung bisa dibayar", "The last hop from the hub to the payee, so a new member can be paid at once"],
+  ["GET", "/push/key", "Kunci publik VAPID untuk notifikasi", "VAPID public key for alerts"],
+  ["POST", "/push/subscribe", "Anggota mendaftarkan perangkat untuk notifikasi", "A member registers a device for alerts"],
+  ["POST", "/push/remind/:memberId", "Bendahara mengirim pengingat ke ponsel anggota", "The treasurer sends a reminder to a member's phone"],
+  ["POST", "/testnet/topup", "Testnet: cadangan on chain, saluran dari hub, lalu 200 CKB uji lewat Fiber", "Testnet: on chain reserve, a channel from the hub, then 200 test CKB over Fiber"],
 ];
 
 export default function Page() {
@@ -39,8 +44,8 @@ export default function Page() {
           {[
             ["Ponsel anggota", "Member's phone", "Node Fiber di peramban, passkey, MemberAgent. Membuat dan menyimpan kunci pembuka.", "Fiber node in the browser, passkey, MemberAgent. Makes and keeps the unlock key."],
             ["Hub Aldgate", "Aldgate hub", "fnn v0.10.1, saluran ke semua anggota, meneruskan pembayaran, bersaksi atas tahanan.", "fnn v0.10.1, channels to every member, forwards payments, attests held payments."],
-            ["LSP", "LSP", "fnn v0.11, menampung pembayaran saat ponsel penerima tidur.", "fnn v0.11, buffers payments while the recipient's phone sleeps."],
-            ["Koordinator", "Coordinator", "Fastify, Postgres, catatan berantai. Hanya menyimpan hash, tidak memegang uang.", "Fastify, Postgres, chained record. Stores hashes only, holds no money."],
+            ["Notifikasi", "Alerts", "Web Push dari koordinator, membaca catatan berantai. Penerima yang offline diberi tahu dan melunasi saat kembali.", "Web Push from the coordinator, driven by the chained record. An offline recipient is told and settles on return."],
+            ["Koordinator", "Coordinator", "Fastify, Postgres, catatan berantai, jadwal putaran. Hanya menyimpan hash, tidak memegang uang.", "Fastify, Postgres, chained record, round schedule. Stores hashes only, holds no money."],
           ].map(([a, b, c, d], i) => (
             <div key={a} className="relative rounded-3xl bg-paper p-6">
               <span className="font-mono text-xs text-jade">0{i + 1}</span>
@@ -52,7 +57,8 @@ export default function Page() {
         <pre className="hash mt-8 overflow-x-auto rounded-3xl bg-ink p-6 text-[13px] leading-relaxed text-white/80">{`packages/fiber     units, hold invoices, round state machine, kocok draw, MemberAgent
 apps/coordinator   Fastify API, Drizzle + Postgres/PGlite, hash-chained ledger
 apps/web           this site and the app screens (Next.js, Tailwind)
-scripts            node setup, testnet spike, full-circle e2e`}</pre>
+scripts            node setup, testnet spike, full-circle e2e
+infra/server       one shot VPS setup, deploy, mainnet stack, withdraw`}</pre>
       </Section>
 
       <Section>
@@ -76,7 +82,7 @@ scripts            node setup, testnet spike, full-circle e2e`}</pre>
         <H2 id="Jalankan sendiri" en="Run it yourself" />
         <pre className="hash mt-8 overflow-x-auto rounded-3xl bg-ink p-6 text-[13px] leading-relaxed text-white/80">{`git clone https://github.com/angelraph/aldgate && cd aldgate
 pnpm install
-pnpm -r test                         # fiber 24 tests, coordinator 10 tests
+pnpm -r test                         # fiber 28 tests, coordinator 26 tests
 
 node scripts/setup-nodes.mjs         # configs + keys for hub, ani, budi, citra
 scripts/node.sh hub                  # one terminal per node

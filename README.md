@@ -39,7 +39,19 @@ Everything is written to a hash chained record for the circle, so anyone can che
 
 **Rapor.** A member's on time record across circles, built from the circles' own records. It answers the real question people ask before joining a circle: can I trust these people?
 
-**A Fiber node in your browser.** The /dompet page runs a real Fiber testnet node inside the browser tab, opened with a passkey, so there is no seed phrase to write down.
+**A Fiber node in your browser.** The /dompet page runs a real Fiber node inside the browser tab, opened with a passkey (or a local password where passkeys are not supported), so there is no seed phrase to write down. On testnet one button fills a new wallet: Aldgate sends it the on chain reserve a channel needs, the hub opens a channel, and 200 test CKB arrive over Fiber in about two minutes. No captcha, no faucet queue.
+
+**Pay with one tap, receive while away.** On the circle page a member pays their share from the browser wallet with one button. The recipient does not have to stay online: shares wait, locked, for up to 13 days, and the pot settles the moment the recipient opens Aldgate again.
+
+**Phone alerts.** Members who turn on alerts are told when it is time to pay, when their pot is ready, and when a round pays out or is refunded. Six hours before a window closes, anyone who has not paid gets a reminder, and the treasurer's Remind button reaches the member's phone as well as WhatsApp. Alerts come in the language the member picked on the site.
+
+**A real schedule.** The treasurer picks weekly or monthly and the first meeting date. Each round then opens by itself one collection window before its meeting, so the window closes as people meet, the way arisan already works.
+
+**Installable app.** Aldgate installs to a phone's home screen and opens without signal to a page that explains locked money stays safe.
+
+**Honest about missed payments.** When a member skips a round and their guarantee covers it, the circle page says who it was and that the recipient still got the full pot, and it shows on their Rapor.
+
+**Works for new members at once.** A channel that opened a minute ago is not yet known to the network's route finder. The hub tells each paying wallet the last hop to the recipient, so a brand new member can be paid straight away.
 
 ## Proven on CKB testnet
 
@@ -55,6 +67,8 @@ All of these ran on real Fiber nodes (fnn v0.10.1) on CKB testnet. The full reco
 
 **Judge room** (`c_oGAq-lPDb3ENWg` and `c_hqJyOCGyt3C_0A`). Everyone paid and it settled 5 seconds after Pay. In the second run Budi vanished and every share came back 23 seconds after Pay.
 
+**Three real browser wallets, no bots** (`c_pqVmO5B7m8P-rA`, 15 December). Three people's wallets ran as Fiber nodes in three browser tabs, each funded by the one tap top up. They created and joined the circle through the site, two paid from their browsers, and the recipient's browser settled the pot by itself (200 to 206.06 CKB). The recipient then locked their guarantee for round 2 from the same browser.
+
 ## Try it
 
 **Two minutes:** open https://aldgate-five.vercel.app/coba and play both judge room runs. They are real testnet recordings with real circle IDs.
@@ -67,15 +81,15 @@ All of these ran on real Fiber nodes (fnn v0.10.1) on CKB testnet. The full reco
 
 We would rather you hear this from us.
 
-Live on testnet: the hold invoice circle with refunds and retries, payer held keys with the signed hub witness, the rolling guarantee, bidding, just in time inbound and the platform fee.
+Live on testnet: the hold invoice circle with refunds and retries, payer held keys with the signed hub witness, the rolling guarantee, bidding, just in time inbound, the platform fee, browser wallets that pay and receive, the one tap top up, schedules, phone alerts and the installable app.
 
-**Browser node with passkey.** Live. It starts, connects to testnet peers and can open a channel once funded from the faucet. We have not yet paid a circle share from it end to end.
+**Hosted coordinator.** Live. A small VPS runs four testnet Fiber nodes and the coordinator at https://91-90-80-176.sslip.io, with backups every 30 minutes and an uptime check. `infra/server/setup.sh` builds the same server from scratch, and `infra/server/deploy.sh` updates it.
 
-**Hosted coordinator.** Not online. We could not find free hosting that fits four Fiber nodes, so the site replays recorded testnet runs and live runs happen on our own machine. `infra/server/setup.sh` sets up a VPS in one go.
+**Mainnet.** The code is ready and a mainnet hub and coordinator run beside the testnet ones (https://mainnet.91-90-80-176.sslip.io). Mainnet money only ever sits in the member's own browser wallet and in channels that close back to an address the owner types in. We have not run a paid mainnet round yet; it needs the hub funded first.
 
 **Shares in RUSD.** Waiting. The RUSD faucet has been broken since 4 December and our mint on Stable++ is queued. Switching Aldgate to RUSD is one setting (`ASSET=rusd`) and uses the same code.
 
-**Our own LSP for offline recipients.** Not built yet. Today the recipient's node must be online to settle.
+**Our own LSP for offline recipients.** Not built. Fiber's hosted LSP only exists in the v0.11 release candidate and its API is still changing, so we did not put it under real money. Instead the recipient settles on return: shares wait locked for up to 13 days, an alert tells them the pot is ready, and their wallet settles as soon as they open Aldgate. If they never come back, the invoices expire and Fiber refunds every payer.
 
 **Cash in and cash out.** A labelled mock.
 

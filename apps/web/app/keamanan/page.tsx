@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { L } from "@/lib/lang";
 import { H2, NextPage, PageHero, Pill, Section } from "@/components/Page";
 
@@ -31,8 +31,11 @@ const RISKS: [string, string, string, string, Status][] = [
     "Jaminan bergulir: setelah menerima, satu setoranmu tetap terkunci. Kalau kamu bolong, jaminan itu menutup pot putaran tersebut. Sudah diuji di CKB testnet: satu anggota menghilang di putaran 2 dan jaminannya membayar pot.",
     "Rolling guarantee: after you receive, one share stays locked. If you skip a round, it covers that round's pot. Tested on CKB testnet: a member vanished in round 2 and their guarantee paid the pot.", "live"],
   ["Penerima offline saat waktunya melunasi", "The recipient is offline at settle time",
-    "LSP Aldgate sendiri (Fiber v0.11) menampung pembayaran selama ponsel tidur. Kalau tetap tidak muncul, tagihan kedaluwarsa dan Fiber mengembalikan uang ke setiap penyetor.",
-    "Aldgate's own LSP (Fiber v0.11) buffers payments while the phone sleeps. If they never show up, the invoices expire and Fiber returns every payer's money.", "building"],
+    "Tidak perlu online. Setoran menunggu terkunci sampai 13 hari, notifikasi memberi tahu bahwa pot sudah terkumpul, dan dompetnya melunasi begitu Aldgate dibuka. Kalau tidak pernah muncul, tagihan kedaluwarsa dan Fiber mengembalikan uang ke setiap penyetor.",
+    "They do not need to be online. Shares wait, locked, for up to 13 days, an alert tells them the pot is ready, and their wallet settles as soon as they open Aldgate. If they never show up, the invoices expire and Fiber returns every payer's money.", "live"],
+  ["Anggota lupa setor", "A member forgets to pay",
+    "Putaran dibuka sendiri sesuai jadwal dan setiap anggota mendapat notifikasi. Enam jam sebelum tutup, yang belum setor diingatkan lagi. Kalau tetap tidak lengkap, semua setoran kembali dan putaran diulang.",
+    "Rounds open on schedule and every member gets an alert. Six hours before the window closes, anyone who has not paid is reminded again. If it is still not complete, every share comes back and the round is redone.", "live"],
   ["Aldgate tutup", "Aldgate shuts down",
     "Uang tidak pernah ada di Aldgate. Setoran yang sedang terkunci kembali sendiri saat kedaluwarsa. Saluran tetap milik anggota dan bisa ditutup ke CKB kapan saja.",
     "The money was never with Aldgate. Locked shares return on their own when they expire. Channels belong to members and can be closed to CKB at any time.", "live"],
@@ -53,7 +56,15 @@ const LIVE: [string, string, Status][] = [
   ["Arisan lelang dengan tawaran tertutup di CKB testnet", "Bidding arisan with sealed bids on CKB testnet", "live"],
   ["Jalur masuk otomatis: hub membuka saluran untuk penerima yang belum bisa menerima pot", "Just-in-time inbound: the hub opens a channel for a recipient who cannot receive the pot yet", "live"],
   ["Ruang juri dengan anggota bot di node Fiber sungguhan", "Judge room with bot members on real Fiber nodes", "live"],
-  ["LSP Aldgate sendiri untuk penerima yang offline", "Aldgate's own LSP for offline recipients", "building"],
+  ["Tiga dompet peramban sungguhan menjalankan satu putaran penuh, tanpa bot", "Three real browser wallets ran a full round, no bots", "live"],
+  ["Isi saldo uji satu ketukan untuk dompet baru", "One tap test top up for new wallets", "live"],
+  ["Jadwal mingguan atau bulanan, putaran dibuka sendiri", "Weekly or monthly schedule, rounds open by themselves", "live"],
+  ["Notifikasi ponsel dan pengingat dari bendahara", "Phone alerts and treasurer reminders", "live"],
+  ["Bisa dipasang sebagai aplikasi, halaman tanpa sinyal", "Installable app with an offline page", "live"],
+  ["Penerima offline melunasi saat kembali (notifikasi, kunci tunggu 13 hari)", "Offline recipient settles on return (alert, 13 day hold)", "live"],
+  ["Hub dan koordinator mainnet di server sendiri", "Mainnet hub and coordinator on our own server", "live"],
+  ["Putaran berbayar di mainnet", "A paid round on mainnet", "building"],
+  ["LSP Fiber v0.11 untuk menampung pembayaran (masih kandidat rilis)", "Fiber v0.11 LSP to buffer payments (still a release candidate)", "building"],
   ["Isi saldo dan tarik ke rupiah (QRIS, bank)", "Top up and cash out in rupiah (QRIS, bank)", "mock"],
   ["Verifikasi nomor lewat SMS atau WhatsApp", "Phone verification by SMS or WhatsApp", "mock"],
   ["Badan hukum koperasi, penyelesaian sengketa", "Cooperative legal wrapper, dispute handling", "mock"],
