@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+.env
+.env.*
+!.env.example
+infra/bin/
+infra/nodes/*/
+!infra/nodes/README.md
+*.log
+.DS_Store
+coverage

@@ -1,0 +1,11 @@
+{
+  "name": "aldgate",
+  "private": true,
+  "packageManager": "pnpm@11.20.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @aldgate/web dev",
+    "dev:coordinator": "pnpm --filter @aldgate/coordinator dev",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
