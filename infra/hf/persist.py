@@ -21,7 +21,7 @@ from huggingface_hub.utils import EntryNotFoundError, RepositoryNotFoundError
 
 STATE = Path(os.environ.get("STATE_DIR", Path.home() / "state"))
 FILE = "state.tar.gz"
-SKIP_NAMES = {"node.log", ".stopping", "LOCK"}
+SKIP_NAMES = {"node.log", ".stopping", "LOCK", ".restored", ".last"}
 SKIP_PREFIX = ("LOG",)  # RocksDB info logs change all the time
 NODES = ("hub", "ani", "budi", "citra")
 
@@ -71,19 +71,25 @@ def upload(data: bytes, message: str) -> None:
 def restore() -> int:
     try:
         path = hf_hub_download(repo_id(), FILE, repo_type="dataset", force_download=True)
-    except (EntryNotFoundError, RepositoryNotFoundError) as e:
-        print(f"[persist] nothing to restore: {e.__class__.__name__}")
+    except Exception as e:  # noqa: BLE001 - bad token, no repo, network: start without nodes
+        print(f"[persist] RESTORE FAILED ({e.__class__.__name__}): {str(e).splitlines()[0][:200]}")
+        print("[persist] check the HF_TOKEN setting; nodes will not start and nothing will be backed up")
         return 1
     STATE.mkdir(parents=True, exist_ok=True)
     with tarfile.open(path, "r:gz") as tar:
         tar.extractall(STATE, filter="data")
     (STATE / ".last").write_text(digest(STATE))
+    (STATE / ".restored").write_text("ok")
     print(f"[persist] restored {len(files(STATE))} files from {repo_id()}")
     return 0
 
 
 def backup(final: bool) -> int:
     if not STATE.exists():
+        return 0
+    # Never overwrite the saved nodes with a state that did not come from them.
+    if not (STATE / ".restored").exists() or not (STATE / "nodes" / "hub" / "config.yml").exists():
+        print("[persist] skip backup: state was not restored")
         return 0
     d = digest(STATE)
     last = STATE / ".last"
