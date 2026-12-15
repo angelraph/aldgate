@@ -134,7 +134,13 @@ export function formatAmount(base: string | bigint, asset: string) {
   const b = BigInt(base);
   const whole = b / unit;
   const frac = (b % unit).toString().padStart(d, "0").replace(/0+$/, "");
-  return `${whole.toLocaleString("id-ID")}${frac ? "," + frac.slice(0, 4) : ""} ${asset}`;
+  const en = numberLocale() === "en-US";
+  return `${whole.toLocaleString(numberLocale())}${frac ? (en ? "." : ",") + frac.slice(0, 4) : ""} ${asset}`;
+}
+
+/** Token amounts follow the page language: 206.06 in English, 206,06 in Bahasa. */
+export function numberLocale(): "en-US" | "id-ID" {
+  return typeof document !== "undefined" && document.documentElement.lang === "en" ? "en-US" : "id-ID";
 }
 
 export async function sha256Hex(hex: string) {

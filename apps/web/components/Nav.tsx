@@ -42,16 +42,18 @@ export function Nav() {
 
   return (
     <>
-      <Link
-        href="/bukti"
-        className="block border-b border-white/5 bg-[#020a06] py-2 text-center text-[13px] text-white/70 transition hover:text-white"
-      >
-        <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse-dot rounded-full bg-jade-bright align-middle" />
-        {MAINNET
-          ? <L id="CKB mainnet: CKB sungguhan, hanya di dompetmu sendiri. Bukti testnet ada di sini" en="CKB mainnet: real CKB, kept only in your own wallet. The testnet proof is here" />
-          : <L id="Berjalan di CKB testnet lewat Fiber Network. Lihat buktinya" en="Running on CKB testnet over Fiber Network. See the proof" />}
-        <span aria-hidden> →</span>
-      </Link>
+      <div className="border-b border-white/5 bg-[#020a06]">
+        <div className="wrap flex items-center justify-center gap-4 py-1.5 sm:justify-between">
+          <Link href="/bukti" className="text-center text-[13px] text-white/70 sm:truncate sm:text-left transition hover:text-white">
+            <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse-dot rounded-full bg-jade-bright align-middle" />
+            {MAINNET
+              ? <L id="CKB mainnet: CKB sungguhan, hanya di dompetmu sendiri. Bukti testnet ada di sini" en="CKB mainnet: real CKB, kept only in your own wallet. The testnet proof is here" />
+              : <L id="Berjalan di CKB testnet lewat Fiber Network. Lihat buktinya" en="Running on CKB testnet over Fiber Network. See the proof" />}
+            <span aria-hidden> →</span>
+          </Link>
+          <div className="hidden shrink-0 sm:block"><NetSwitch /></div>
+        </div>
+      </div>
       <header
         className={`sticky top-0 z-50 transition-all duration-300 ${
           scrolled ? "border-b border-white/10 bg-forest/80 backdrop-blur-xl" : "border-b border-transparent bg-forest"
@@ -66,7 +68,7 @@ export function Nav() {
               <Link
                 key={n.href}
                 href={n.href}
-                className={`rounded-full px-3 py-1.5 text-sm transition ${
+                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition ${
                   path === n.href ? "bg-white/10 text-white" : "text-white/60 hover:text-white"
                 }`}
               >
@@ -75,19 +77,16 @@ export function Nav() {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <div className="hidden md:block">
-              <NetSwitch />
-            </div>
             <div className="hidden sm:block">
               <LangToggle dark />
             </div>
             <Link
               href="/saya"
-              className={`hidden rounded-full px-3 py-1.5 text-sm transition md:inline-block ${path === "/saya" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
+              className={`hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition md:inline-block ${path === "/saya" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
             >
               <L id="Arisanku" en="My circles" />
             </Link>
-            <Link href="/coba" className="btn hidden h-10 bg-jade-glow px-4 text-sm text-forest hover:bg-white sm:inline-flex">
+            <Link href="/coba" className="btn hidden h-10 whitespace-nowrap bg-jade-glow px-4 text-sm text-forest hover:bg-white sm:inline-flex">
               <L id="Coba 2 menit" en="Try it in 2 min" />
             </Link>
             <button

@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: "Bukti", description: "Setiap pembaya
 
 const GH = "https://github.com/angelraph/aldgate/blob/main/docs";
 const cap = (r?: string) => (r ? r.charAt(0).toUpperCase() + r.slice(1) : "");
-const ckb = (base: string) => `${(Number(base) / 1e8).toLocaleString("id-ID")} CKB`;
+const ckbIn = (base: string, loc: string) => `${(Number(base) / 1e8).toLocaleString(loc)} CKB`;
+const ckb = (base: string) => <L id={ckbIn(base, "id-ID")} en={ckbIn(base, "en-US")} />;
 
 type SpikeCase = { decide: string; final: { payer: string; paymentHash: string; payerStatus: string; invoiceStatus: string }[]; citraBefore: string; citraAfter: string; payersBefore: string[]; payersAfter: string[] };
 

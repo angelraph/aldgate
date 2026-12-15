@@ -12,7 +12,7 @@ import Link from "next/link";
 import { L, useLang } from "@/lib/lang";
 import { CHAIN, aldgateNetwork, connectHub, ensureHub, isReady, sdkNow, stopNode, useBrowserNode, currentNode, type NetworkInfo } from "@/lib/browserNode";
 import { addressToScript } from "@/lib/ckbAddress";
-import { API } from "@/lib/app";
+import { API, numberLocale } from "@/lib/app";
 import { useAgents } from "@/lib/memberAgent";
 import { NodeGate } from "@/components/app/NodeGate";
 
@@ -27,7 +27,7 @@ const CHANNEL_CKB = CHAIN === "mainnet" ? 150 : 500;
 const HEADROOM_CKB = 100;
 
 const ckb = (hex?: string | null) => (hex ? Number(BigInt(hex)) / 1e8 : 0);
-const fmt = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString(numberLocale(), { maximumFractionDigits: 2 });
 const stateLabel = (s: string, lang: string) => {
   const u = s.toUpperCase();
   if (u.includes("READY")) return lang === "en" ? "ready" : "siap";
