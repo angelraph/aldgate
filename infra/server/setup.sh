@@ -146,6 +146,18 @@ ws.$HOST {
   reverse_proxy 127.0.0.1:8228
 }
 EOF
+# keep the mainnet routes when the mainnet stack is installed (see mainnet.sh)
+if [ -d "$APP/infra/nodes/mainnet-hub" ]; then
+  cat >> /etc/caddy/Caddyfile <<EOF
+mainnet.$HOST {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:8788
+}
+ws-mainnet.$HOST {
+  reverse_proxy 127.0.0.1:9228
+}
+EOF
+fi
 
 # backups: every 30 minutes, tar the node folders (keys, store, config) into
 # /root/backups and keep the last 48 (one day). Logs and lock files are skipped.

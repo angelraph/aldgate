@@ -20,3 +20,5 @@ next-env.d.ts
 .vercel
 .env*
 __pycache__/
+/data/
+/data-mainnet/
