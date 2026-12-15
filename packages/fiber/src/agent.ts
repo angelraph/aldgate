@@ -296,7 +296,11 @@ export class MemberAgent {
       if (mine?.contribution) {
         if (mine.contribution.needsHash) await this.commitHash(mine.contribution.id);
         if (this.opts.autoPay) await this.pay(mine.contribution.id);
-        if (mine.contribution.paymentHash) await this.reportPayment(mine.contribution.id, mine.contribution.paymentHash);
+        // Ask the node about a payment only once it exists: before the member
+        // pays, the node has no record of the hash and the browser node logs
+        // an error for every lookup.
+        const unpaid = ["awaiting_hash", "invoiced"].includes(mine.contribution.status) && !this.paying.has(mine.contribution.id) && !this.lastReported.has(`p:${mine.contribution.id}`);
+        if (mine.contribution.paymentHash && !unpaid) await this.reportPayment(mine.contribution.id, mine.contribution.paymentHash);
         if (mine.contribution.canReveal) await this.revealIfAttested(me.circle, mine.contribution.id, mine.contribution.paymentHash!, current);
       }
       // Once a round settles it is no longer "mine", so close out the payer

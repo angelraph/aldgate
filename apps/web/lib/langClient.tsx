@@ -1,0 +1,63 @@
+"use client";
+
+// The browser side of the language switch: the toggle, the current language for
+// strings set from code (useT), and telling the service worker. Import from
+// "@/lib/lang", not from here.
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+export type Lang = "id" | "en";
+const LangCtx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "id", setLang: () => {} });
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("id");
+  useEffect(() => {
+    // LANG_BOOT already picked it before paint (saved choice, else the
+    // browser's language); adopt that for strings set through useT.
+    const pick: Lang = document.documentElement.lang === "en" ? "en" : "id";
+    setLangState(pick);
+    document.documentElement.lang = pick;
+    tellWorker(pick);
+  }, []);
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    localStorage.setItem("aldgate-lang", l);
+    document.documentElement.lang = l;
+    tellWorker(l);
+  };
+  return <LangCtx.Provider value={{ lang, setLang }}>{children}</LangCtx.Provider>;
+}
+
+/** Phone alerts are shown by the service worker, which cannot read localStorage. */
+function tellWorker(l: Lang) {
+  if (!("caches" in window)) return;
+  caches.open("aldgate-prefs").then((c) => c.put("/__lang", new Response(l))).catch(() => undefined);
+}
+
+export const useLang = () => useContext(LangCtx);
+
+/** Same as L for attributes and plain strings. */
+export function useT() {
+  const { lang } = useLang();
+  return (id: string, en: string) => (lang === "en" ? en : id);
+}
+
+export function LangToggle({ dark = false }: { dark?: boolean }) {
+  const { lang, setLang } = useLang();
+  return (
+    <div className={`flex rounded-full p-0.5 text-xs font-semibold ${dark ? "bg-white/10" : "bg-ink/5"}`} role="group" aria-label="Language">
+      {(["id", "en"] as const).map((l) => (
+        <button
+          key={l}
+          onClick={() => setLang(l)}
+          aria-pressed={lang === l}
+          className={`rounded-full px-2.5 py-1 uppercase transition ${
+            lang === l ? (dark ? "bg-white text-ink" : "bg-ink text-paper") : dark ? "text-white/70" : "text-muted"
+          }`}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
