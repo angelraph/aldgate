@@ -114,7 +114,7 @@ export function Wallet() {
   };
 
   // Testnet only: the hub opens a channel to this node and sends it test CKB
-  // over Fiber. No faucet, no captcha, nothing on chain for the member to do.
+  // over Fiber. No faucet captcha: the server first sends the reserve on chain.
   const [topupMsg, setTopupMsg] = useState("");
   const topup = async () => {
     const n = currentNode()!;
@@ -129,12 +129,20 @@ export function Wallet() {
         if (!r.ok) throw new Error(j.message ?? `HTTP ${r.status}`);
         return j;
       };
-      let s = await post("/testnet/topup", { pubkey: info.pubkey });
-      const deadline = Date.now() + 4 * 60_000;
+      const ask = { pubkey: info.pubkey, lock: info.default_funding_lock_script };
+      let s = await post("/testnet/topup", ask);
+      const deadline = Date.now() + 8 * 60_000;
       while (s.status !== "ready" && Date.now() < deadline) {
-        setTopupMsg(lang === "en" ? "The hub is opening a channel to you (about 1 to 2 minutes on testnet)…" : "Hub sedang membuka channel ke kamu (sekitar 1 sampai 2 menit di testnet)…");
+        setTopupMsg(s.status === "funding"
+          ? (lang === "en" ? "Step 1 of 2: sending your wallet 200 test CKB on chain for its channel reserve (about 30 seconds)…" : "Langkah 1 dari 2: mengirim 200 CKB uji ke dompetmu di chain untuk cadangan channel (sekitar 30 detik)…")
+          : (lang === "en" ? "Step 2 of 2: the hub is opening a channel to you (about 1 to 2 minutes on testnet)…" : "Langkah 2 dari 2: hub sedang membuka channel ke kamu (sekitar 1 sampai 2 menit di testnet)…"));
         await new Promise((r) => setTimeout(r, 5000));
-        s = await post("/testnet/topup", { pubkey: info.pubkey });
+        // A dropped request or a phone waking up must not end the wait.
+        try {
+          s = await post("/testnet/topup", ask);
+        } catch {
+          await connectHub(n).catch(() => undefined);
+        }
       }
       if (s.status !== "ready") throw new Error(lang === "en" ? "The channel is still opening. Try again in a minute." : "Channel masih dibuka. Coba lagi semenit lagi.");
       await refresh();
@@ -270,7 +278,7 @@ export function Wallet() {
             {CHAIN === "testnet" && API && (
               <div className="mt-4 rounded-2xl bg-mist/60 p-4 text-sm">
                 <p className="font-semibold"><L id="Cara tercepat di testnet" en="Fastest way on testnet" /></p>
-                <p className="mt-1 text-muted"><L id="Hub Aldgate membuka channel ke dompetmu dan mengirim 200 CKB uji lewat Fiber. Tanpa faucet, tanpa menunggu blok." en="The Aldgate hub opens a channel to your wallet and sends 200 test CKB over Fiber. No faucet, no waiting on blocks." /></p>
+                <p className="mt-1 text-muted"><L id="Aldgate mengirim cadangan channel ke dompetmu, lalu hub membuka channel dan mengirim 200 CKB uji lewat Fiber. Tanpa captcha, sekitar 2 menit." en="Aldgate sends your wallet its channel reserve, then the hub opens a channel and sends 200 test CKB over Fiber. No captcha, about 2 minutes." /></p>
                 <button onClick={topup} disabled={busy === "topup"} className="btn btn-primary mt-3 h-10 text-sm disabled:opacity-50">
                   {busy === "topup" ? <L id="Sedang diisi…" en="Topping up…" /> : <L id="Isi 200 CKB uji" en="Get 200 test CKB" />}
                 </button>

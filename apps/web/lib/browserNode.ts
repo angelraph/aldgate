@@ -72,9 +72,10 @@ export async function startNode(opts: { password?: string; usePassword: boolean;
       if (!pk.isConfigured()) await pk.register("Aldgate");
       credential = pk;
     }
-    const n = new m.FiberBrowserNode({ network: CHAIN, credential, nodeConfig: { logLevel: "error" } });
+    const n = new m.FiberBrowserNode({ network: CHAIN, credential, nodeConfig: { logLevel: localStorage.getItem("aldgate:debug") ? "info" : "error" } });
     const info = await n.start(opts.usePassword ? { password: opts.password } : {});
     node = n;
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __aldgateNode: unknown }).__aldgateNode = n;
     saveNodeKey(info.pubkey);
     set({ phase: "running", info });
     return info;

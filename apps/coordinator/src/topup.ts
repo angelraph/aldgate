@@ -1,7 +1,8 @@
 // Testnet top-up: a new member can try Aldgate with no faucet and no captcha.
 //
-// The hub opens a channel to the member's browser node (hub-funded, so the
-// member needs no on-chain coins), and once it is ready pays the member a
+// Accepting a channel costs the member about 99 CKB of reserve on chain, so a
+// small faucet first sends the new wallet 200 test CKB (see faucet.ts). Then
+// the hub opens a channel to the browser node, and once it is ready pays a
 // small amount of test CKB over Fiber. The member's own node then has a
 // balance it can pay shares from, and inbound room to receive a pot.
 //
@@ -11,6 +12,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { fromHexQuantity, network } from "@aldgate/fiber";
 import { rpc } from "./witness.js";
+import { Faucet } from "./faucet.js";
 
 const CKB = 100_000_000n;
 /** The channel the hub opens to the member. */
@@ -24,7 +26,13 @@ const hex = (n: bigint) => `0x${n.toString(16)}`;
 
 type Ch = { channel_id: string; pubkey: string; local_balance: string; offered_tlc_balance?: string; state: { state_name: string }; funding_udt_type_script: unknown };
 
-export function registerTopup(app: FastifyInstance, hubRpcUrl: string) {
+const SECP_TESTNET = "0x9bd7e06f3ecf4be0f2fcd2188b23f1b9fcc88e5d4b65a8637b17723bbda3cce8";
+/** On-chain CKB a new wallet gets, so it can put in its channel reserve (about 99 CKB). */
+const RESERVE_CKB = 200;
+
+export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir = "./data") {
+  const faucet = new Faucet(dataDir);
+  const funded = new Map<string, string>();
   const given = new Map<string, number>();
   // A channel can take a few minutes to show up in list_channels; never open twice.
   const openedAt = new Map<string, number>();
@@ -40,14 +48,37 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string) {
   };
 
   const pubkeyInput = z.object({ pubkey: z.string().regex(/^(0x)?0[23][0-9a-fA-F]{64}$/) });
+  const lockInput = z.object({ code_hash: z.literal(SECP_TESTNET), hash_type: z.literal("type"), args: z.string().regex(/^0x[0-9a-fA-F]{40}$/) });
+
+  app.get("/testnet/faucet", async () => ({ address: await faucet.address(), balanceCkb: Number((await faucet.balance()) / CKB) }));
 
   // Step 1: open (or find) the hub's channel to this node.
   app.post("/testnet/topup", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
     if (network().chain !== "testnet") return reply.status(404).send({ error: "not_found", message: "Top-ups exist on testnet only" });
-    const { pubkey } = pubkeyInput.parse(req.body);
+    const { pubkey, lock } = pubkeyInput.extend({ lock: lockInput.optional() }).parse(req.body);
     const { ready, opening } = await hubChannelTo(pubkey);
     if (ready) return { status: "ready", channelId: ready.channel_id, giftBase: GIFT_BASE.toString(), alreadyGiven: given.has(norm(pubkey)) };
     if (opening) return { status: "opening" };
+    // Accepting a channel needs about 99 CKB on chain from the wallet itself.
+    const sent = funded.get(norm(pubkey));
+    if (sent) {
+      if (!(await faucet.committed(sent))) return { status: "funding", txHash: sent };
+    } else if (lock) {
+      const have = await faucet.client.getBalance([{ codeHash: lock.code_hash, hashType: "type", args: lock.args }]).catch(() => 0n);
+      if (have < 150n * CKB) {
+        const d0 = new Date().toISOString().slice(0, 10);
+        if (d0 !== day) { day = d0; today = 0; }
+        if (today >= DAILY_CAP) return reply.status(429).send({ error: "cap", message: "Today's test top-ups are used up. Try the Nervos faucet, or come back tomorrow." });
+        try {
+          const hash = await faucet.send(lock, RESERVE_CKB);
+          funded.set(norm(pubkey), hash);
+          today++;
+          return { status: "funding", txHash: hash };
+        } catch (e) {
+          return reply.status(503).send({ error: "faucet", message: `The test faucet is empty right now. (${(e as Error).message})` });
+        }
+      }
+    }
     const last = openedAt.get(norm(pubkey));
     if (last && Date.now() - last < 2 * 60_000) return { status: "opening" };
     const d = new Date().toISOString().slice(0, 10);
@@ -60,7 +91,6 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string) {
       return reply.status(409).send({ error: "not_connected", message: `The hub cannot reach your node yet: connect to the hub first. (${(e as Error).message})` });
     }
     openedAt.set(norm(pubkey), Date.now());
-    today++;
     return { status: "opening" };
   });
 

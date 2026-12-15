@@ -13,6 +13,9 @@ importers:
       '@aldgate/fiber':
         specifier: workspace:*
         version: link:../../packages/fiber
+      '@ckb-ccc/core':
+        specifier: 1.25.0
+        version: 1.25.0(typescript@7.0.2)(zod@4.6.7)
       '@electric-sql/pglite':
         specifier: ^0.6.3
         version: 0.6.3

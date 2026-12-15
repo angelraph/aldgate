@@ -18,13 +18,19 @@ export function NodeGate({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!window.crossOriginIsolated) { setSupport({ passkey: false, configured: false, isolated: false }); return; }
+    // Show the card at once; the passkey check can be slow or never answer in
+    // some browsers, so it only refines the default after the fact.
+    const pw = localStorage.getItem("aldgate:wallet-mode") === "password";
+    setUsePassword(pw);
+    setSupport({ passkey: true, configured: false, isolated: true });
+    const timeout = new Promise<null>((r) => setTimeout(() => r(null), 3000));
     loadSdk().then(async (m) => {
-      const s = await m.PasskeyCredentialProvider.getSupportStatus();
+      const s = await Promise.race([m.PasskeyCredentialProvider.getSupportStatus(), timeout]);
+      if (!s) return;
       const configured = new m.PasskeyCredentialProvider(WALLET_ID).isConfigured();
-      const pw = localStorage.getItem("aldgate:wallet-mode") === "password";
       setUsePassword(pw || !s.supported);
       setSupport({ passkey: s.supported, configured, isolated: true });
-    }).catch(() => setSupport({ passkey: false, configured: false, isolated: true }));
+    }).catch(() => setUsePassword(true));
   }, []);
 
   if (phase === "running" && info) {

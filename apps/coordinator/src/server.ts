@@ -1,4 +1,4 @@
-﻿// Aldgate coordinator HTTP + WebSocket API.
+// Aldgate coordinator HTTP + WebSocket API.
 //
 //   COORDINATOR_SECRET   required, seals preimages and the kocok seed
 //   DATABASE_URL         Postgres; without it PGlite stores data in DATA_DIR
@@ -404,7 +404,7 @@ export async function buildServer(opts: {
     await close();
   });
   if (opts.demoRoom) registerDemoRoom(app, service, { ...opts.demoRoom, asset });
-  if (opts.hubRpcUrl && network().chain === "testnet" && opts.topup !== false) registerTopup(app, opts.hubRpcUrl);
+  if (opts.hubRpcUrl && network().chain === "testnet" && opts.topup !== false) registerTopup(app, opts.hubRpcUrl, opts.dataDir);
   return { app, service };
 }
 
