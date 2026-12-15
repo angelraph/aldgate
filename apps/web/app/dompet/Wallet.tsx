@@ -1,27 +1,30 @@
 "use client";
 
-// A real Fiber testnet node running in this browser tab (fiber-js WASM via
-// @fiber-pay/sdk). Keys are unlocked with a passkey (WebAuthn PRF) so there is
-// no seed phrase; browsers without PRF fall back to a local password. Nothing
-// here leaves the browser except normal Fiber peer traffic.
+// The member's Fiber wallet: a real Fiber node running in this browser tab
+// (fiber-js WASM via @fiber-pay/sdk), shared with the circle screens through
+// lib/browserNode. Keys are unlocked with a passkey, or a local password where
+// the browser has no PRF. The member opens one channel to the Aldgate hub,
+// pays shares from it, receives pots into it, and can close it at any time to
+// get every coin back on chain to an address of their choosing.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { L, useLang } from "@/lib/lang";
-import { saveNodeKey } from "@/lib/app";
+import { CHAIN, aldgateNetwork, connectHub, isReady, sdkNow, stopNode, useBrowserNode, currentNode, type NetworkInfo } from "@/lib/browserNode";
+import { addressToScript } from "@/lib/ckbAddress";
+import { API } from "@/lib/app";
+import { useAgents } from "@/lib/memberAgent";
+import { NodeGate } from "@/components/app/NodeGate";
 
-type Sdk = typeof import("@fiber-pay/sdk/browser");
-type Node = InstanceType<Sdk["FiberBrowserNode"]>;
-type Info = Awaited<ReturnType<Node["nodeInfo"]>>;
-type Chan = Awaited<ReturnType<Node["listChannels"]>>["channels"][number];
+type Chan = Awaited<ReturnType<NonNullable<ReturnType<typeof currentNode>>["listChannels"]>>["channels"][number];
 
-const WALLET_ID = "aldgate-wallet";
-const CKB_RPC = "https://testnet.ckbapp.dev/";
-// A public testnet node that accepts browser (WSS) peers.
+const CKB_RPC = CHAIN === "mainnet" ? "https://mainnet.ckbapp.dev/" : "https://testnet.ckbapp.dev/";
+// If the Aldgate server is unreachable, a public testnet node that takes browser peers.
 const PUBLIC_PEER = "/dns4/thrall.fiber.channel/tcp/443/wss/p2p/Qmes1EBD4yNo9Ywkfe6eRw9tG1nVNGLDmMud1xJMsoYFKy";
-const CHANNEL_CKB = 500;
-
-type Phase = "checking" | "idle" | "starting" | "running" | "error";
+// The hub accepts channels from 100 CKB. Mainnet stays small: this is the member's own money.
+const CHANNEL_CKB = CHAIN === "mainnet" ? 150 : 500;
+// A channel needs its funding plus on-chain fees and the cell the change sits in.
+const HEADROOM_CKB = 100;
 
 const ckb = (hex?: string | null) => (hex ? Number(BigInt(hex)) / 1e8 : 0);
 const fmt = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
@@ -38,14 +41,10 @@ async function onChainCkb(lock: { code_hash: string; hash_type: string; args: st
 
 export function Wallet() {
   const { lang } = useLang();
-  const sdk = useRef<Sdk | null>(null);
-  const node = useRef<Node | null>(null);
-  const [phase, setPhase] = useState<Phase>("checking");
-  const [passkey, setPasskey] = useState<{ supported: boolean; reason: string; configured: boolean }>({ supported: false, reason: "", configured: false });
-  const [password, setPassword] = useState("");
-  const [usePassword, setUsePassword] = useState(false);
+  const { phase, info } = useBrowserNode();
+  const { log } = useAgents();
+  const [net, setNet] = useState<NetworkInfo | null>(null);
   const [err, setErr] = useState("");
-  const [info, setInfo] = useState<Info | null>(null);
   const [address, setAddress] = useState("");
   const [balance, setBalance] = useState<number | null>(null);
   const [peers, setPeers] = useState(0);
@@ -53,94 +52,44 @@ export function Wallet() {
   const [invoice, setInvoice] = useState("");
   const [payMsg, setPayMsg] = useState("");
   const [busy, setBusy] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [withdrawTo, setWithdrawTo] = useState("");
+  const [withdrawMsg, setWithdrawMsg] = useState("");
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      if (typeof window === "undefined" || !window.crossOriginIsolated) {
-        setErr(lang === "en" ? "This page needs cross-origin isolation to run the node. Reload it once." : "Halaman ini perlu isolasi lintas origin untuk menjalankan node. Muat ulang sekali.");
-        setPhase("error");
-        return;
-      }
-      const m = await import("@fiber-pay/sdk/browser");
-      if (!alive) return;
-      sdk.current = m;
-      const status = await m.PasskeyCredentialProvider.getSupportStatus();
-      const configured = new m.PasskeyCredentialProvider(WALLET_ID).isConfigured();
-      setPasskey({ supported: status.supported, reason: String(status.reason), configured });
-      if (!status.supported) setUsePassword(true);
-      setPhase("idle");
-    })().catch((e) => { setErr((e as Error).message); setPhase("error"); });
-    return () => {
-      alive = false;
-      node.current?.stop().catch(() => undefined);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => { aldgateNetwork().then(setNet); }, []);
 
   const refresh = async () => {
-    const n = node.current;
-    if (!n) return;
+    const n = currentNode();
+    const m = sdkNow();
+    if (!n || !m) return;
     const [i, p, c] = await Promise.all([n.nodeInfo(), n.listPeers(), n.listChannels({})]);
-    setInfo(i);
     setPeers(p.peers.length);
     setChannels(c.channels);
-    const addr = sdk.current!.scriptToAddress(i.default_funding_lock_script, "testnet");
-    setAddress(addr);
+    setAddress(m.scriptToAddress(i.default_funding_lock_script, CHAIN));
     onChainCkb(i.default_funding_lock_script).then(setBalance).catch(() => setBalance(null));
   };
 
   useEffect(() => {
     if (phase !== "running") return;
+    refresh().catch(() => undefined);
     const t = setInterval(() => refresh().catch(() => undefined), 8000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const start = async () => {
-    const m = sdk.current!;
-    setErr("");
-    setPhase("starting");
-    try {
-      let credential;
-      if (usePassword) {
-        if (password.length < 8) throw new Error(lang === "en" ? "Use at least 8 characters." : "Pakai minimal 8 karakter.");
-        credential = new m.PasswordCredentialProvider(WALLET_ID);
-      } else {
-        const pk = new m.PasskeyCredentialProvider(WALLET_ID);
-        if (!pk.isConfigured()) await pk.register("Aldgate");
-        credential = pk;
-      }
-      const n = new m.FiberBrowserNode({ network: "testnet", credential, nodeConfig: { logLevel: "error" } });
-      const i = await n.start(usePassword ? { password } : {});
-      node.current = n;
-      saveNodeKey(i.pubkey);
-      setPasskey((p) => ({ ...p, configured: !usePassword || p.configured }));
-      setPhase("running");
-      await refresh();
-    } catch (e) {
-      setErr((e as Error).message);
-      setPhase("idle");
-    }
+  const copy = (what: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopied(what);
+    setTimeout(() => setCopied(""), 1500);
   };
 
   const openChannel = async () => {
-    const n = node.current!;
+    const n = currentNode()!;
     setBusy("channel");
     setErr("");
     try {
-      await n.connectPeer({ address: PUBLIC_PEER });
-      const deadline = Date.now() + 20000;
-      const peerId = PUBLIC_PEER.split("/p2p/")[1]!;
-      let peer: `0x${string}` | undefined;
-      while (!peer && Date.now() < deadline) {
-        const list = (await n.listPeers()).peers;
-        peer = (list.find((p) => String(p.address).includes(peerId)) ?? list[0])?.pubkey as `0x${string}` | undefined;
-        if (!peer) await new Promise((r) => setTimeout(r, 1500));
-      }
-      if (!peer) throw new Error(lang === "en" ? "Could not reach a public testnet node." : "Tidak bisa terhubung ke node testnet publik.");
-      await n.openChannel({ pubkey: peer, funding_amount: sdk.current!.ckbToShannons(CHANNEL_CKB), public: true });
+      const hub = await connectHub(n, CHAIN === "testnet" ? PUBLIC_PEER : undefined);
+      await n.openChannel({ pubkey: hub, funding_amount: sdkNow()!.ckbToShannons(CHANNEL_CKB), public: true });
       await refresh();
     } catch (e) {
       setErr((e as Error).message);
@@ -150,7 +99,7 @@ export function Wallet() {
   };
 
   const pay = async () => {
-    const n = node.current!;
+    const n = currentNode()!;
     setBusy("pay");
     setPayMsg("");
     try {
@@ -164,53 +113,99 @@ export function Wallet() {
     }
   };
 
-  const stop = async () => {
-    await node.current?.stop().catch(() => undefined);
-    node.current = null;
-    setInfo(null);
-    setPhase("idle");
+  // Testnet only: the hub opens a channel to this node and sends it test CKB
+  // over Fiber. No faucet, no captcha, nothing on chain for the member to do.
+  const [topupMsg, setTopupMsg] = useState("");
+  const topup = async () => {
+    const n = currentNode()!;
+    const info = await n.nodeInfo();
+    setBusy("topup");
+    setTopupMsg(lang === "en" ? "Connecting to the Aldgate hub…" : "Menghubungkan ke hub Aldgate…");
+    try {
+      await connectHub(n);
+      const post = async (path: string, body: unknown) => {
+        const r = await fetch(`${API}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.message ?? `HTTP ${r.status}`);
+        return j;
+      };
+      let s = await post("/testnet/topup", { pubkey: info.pubkey });
+      const deadline = Date.now() + 4 * 60_000;
+      while (s.status !== "ready" && Date.now() < deadline) {
+        setTopupMsg(lang === "en" ? "The hub is opening a channel to you (about 1 to 2 minutes on testnet)…" : "Hub sedang membuka channel ke kamu (sekitar 1 sampai 2 menit di testnet)…");
+        await new Promise((r) => setTimeout(r, 5000));
+        s = await post("/testnet/topup", { pubkey: info.pubkey });
+      }
+      if (s.status !== "ready") throw new Error(lang === "en" ? "The channel is still opening. Try again in a minute." : "Channel masih dibuka. Coba lagi semenit lagi.");
+      await refresh();
+      if (s.alreadyGiven) {
+        setTopupMsg(lang === "en" ? "Your channel with the hub is ready." : "Channel-mu dengan hub sudah siap.");
+        return;
+      }
+      const preimage = "0x" + [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const inv = await n.newInvoice({
+        amount: `0x${BigInt(s.giftBase).toString(16)}`,
+        currency: CHAIN === "mainnet" ? "Fibb" : "Fibt",
+        description: "Aldgate test top-up",
+        payment_preimage: preimage,
+        expiry: "0xe10",
+      } as Parameters<typeof n.newInvoice>[0]);
+      await post("/testnet/topup/pay", { pubkey: info.pubkey, invoice: inv.invoice_address });
+      setTopupMsg(lang === "en" ? "Done: the hub sent you test CKB over Fiber." : "Selesai: hub mengirim CKB uji lewat Fiber.");
+      setTimeout(() => refresh().catch(() => undefined), 2500);
+    } catch (e) {
+      setTopupMsg((e as Error).message);
+    } finally {
+      setBusy("");
+    }
   };
 
-  const ready = channels.filter((c) => ["ChannelReady", "CHANNEL_READY"].includes(String(c.state.state_name)));
+  // Close every channel cooperatively and send the coins on chain to the
+  // address the member typed. A channel is a deposit: closing returns it all
+  // except a small on-chain fee.
+  const withdraw = async () => {
+    const n = currentNode()!;
+    setWithdrawMsg("");
+    let script;
+    try {
+      script = addressToScript(withdrawTo, CHAIN);
+    } catch (e) {
+      setWithdrawMsg((e as Error).message);
+      return;
+    }
+    setBusy("withdraw");
+    try {
+      const open = channels.filter(isReady);
+      if (open.length === 0) throw new Error(lang === "en" ? "No open channel to close." : "Tidak ada channel terbuka.");
+      for (const c of open) {
+        await n.shutdownChannel({ channel_id: c.channel_id, close_script: script, fee_rate: "0x3FC" } as Parameters<typeof n.shutdownChannel>[0]);
+      }
+      setWithdrawMsg(lang === "en"
+        ? `Closing ${open.length} channel(s). The coins reach your address after the closing transaction confirms, usually within a few minutes.`
+        : `Menutup ${open.length} channel. Koin sampai di alamatmu setelah transaksi penutupan terkonfirmasi, biasanya beberapa menit.`);
+      await refresh();
+    } catch (e) {
+      setWithdrawMsg((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const ready = channels.filter(isReady);
   const spendable = ready.reduce((s, c) => s + ckb(c.local_balance) - ckb(c.offered_tlc_balance), 0);
+  const canOpen = (balance ?? 0) >= CHANNEL_CKB + HEADROOM_CKB;
+  const netLabel = CHAIN === "mainnet" ? "mainnet" : "testnet";
 
   return (
     <div className="space-y-6">
-      {phase === "checking" && <p className="text-muted"><L id="Memeriksa browser-mu…" en="Checking your browser…" /></p>}
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className={`rounded-full px-3 py-1 font-semibold text-white ${CHAIN === "mainnet" ? "bg-brass" : "bg-ink"}`}>
+          {CHAIN === "mainnet" ? "CKB mainnet" : "CKB testnet"}
+        </span>
+        {net?.hubWss && <span className="text-muted"><L id="Terhubung ke hub Aldgate lewat wss" en="Connects to the Aldgate hub over wss" /></span>}
+      </div>
 
-      {(phase === "idle" || phase === "starting") && (
-        <div className="card p-6 sm:p-8">
-          <p className="eyebrow text-jade"><L id="Langkah 1" en="Step 1" /></p>
-          <h2 className="mt-2 text-2xl font-bold">
-            {passkey.configured && !usePassword
-              ? <L id="Buka dompetmu" en="Open your wallet" />
-              : <L id="Buat dompet Fiber di browser ini" en="Create a Fiber wallet in this browser" />}
-          </h2>
-          <p className="mt-2 max-w-prose text-muted">
-            {usePassword
-              ? <L id="Browser ini belum bisa memakai passkey untuk kunci node, jadi kuncinya dilindungi kata sandi yang hanya tersimpan di sini. Kata sandi tidak pernah dikirim ke mana pun." en="This browser can't use a passkey for node keys yet, so the keys are protected by a password that stays here. The password is never sent anywhere." />
-              : <L id="Sidik jari atau PIN perangkatmu membuka kunci node. Tidak ada frasa rahasia untuk dicatat, dan Aldgate tidak pernah melihat kuncimu." en="Your fingerprint or device PIN unlocks the node keys. No seed phrase to write down, and Aldgate never sees your keys." />}
-          </p>
-          {usePassword && (
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password"
-              placeholder={lang === "en" ? "Local password (8+ characters)" : "Kata sandi lokal (8+ karakter)"}
-              className="mt-5 h-12 w-full max-w-sm rounded-2xl border border-line bg-paper px-4 outline-none focus:border-jade" />
-          )}
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button onClick={start} disabled={phase === "starting"} className="btn btn-primary disabled:opacity-50">
-              {phase === "starting"
-                ? <L id="Menyalakan node…" en="Starting the node…" />
-                : usePassword ? <L id="Nyalakan node" en="Start the node" /> : <L id="Lanjut dengan passkey" en="Continue with passkey" />}
-            </button>
-            {passkey.supported && (
-              <button onClick={() => setUsePassword((v) => !v)} className="text-sm font-semibold text-jade underline">
-                {usePassword ? <L id="Pakai passkey saja" en="Use a passkey instead" /> : <L id="Pakai kata sandi" en="Use a password" />}
-              </button>
-            )}
-          </div>
-          {phase === "starting" && <p className="mt-4 text-sm text-muted"><L id="Node pertama kali butuh 10 sampai 30 detik untuk memuat dan terhubung ke testnet." en="The first start takes 10 to 30 seconds to load and reach testnet." /></p>}
-        </div>
-      )}
+      {phase !== "running" && <NodeGate />}
 
       {phase === "running" && info && (
         <>
@@ -220,10 +215,10 @@ export function Wallet() {
                 <span className="h-2.5 w-2.5 animate-pulse-dot rounded-full bg-jade" />
                 <p className="font-bold"><L id="Node Fiber-mu menyala di tab ini" en="Your Fiber node is running in this tab" /></p>
               </div>
-              <button onClick={stop} className="text-sm font-semibold text-muted hover:text-ink"><L id="Matikan" en="Stop" /></button>
+              <button onClick={stopNode} className="text-sm font-semibold text-muted hover:text-ink"><L id="Matikan" en="Stop" /></button>
             </div>
             <div className="grid gap-5 p-5 sm:grid-cols-3">
-              <Stat label={<L id="Peer testnet" en="Testnet peers" />} value={String(peers)} />
+              <Stat label={<L id={`Peer ${netLabel}`} en={`${netLabel[0]!.toUpperCase()}${netLabel.slice(1)} peers`} />} value={String(peers)} />
               <Stat label={<L id="Saldo di chain" en="On-chain balance" />} value={balance === null ? "…" : `${fmt(balance)} CKB`} />
               <Stat label={<L id="Bisa dibayar lewat Fiber" en="Spendable over Fiber" />} value={`${fmt(spendable)} CKB`} />
             </div>
@@ -232,17 +227,23 @@ export function Wallet() {
                 <p className="mb-1 text-muted"><L id="Kunci publik node (dipakai saat gabung arisan)" en="Node public key (used when you join a circle)" /></p>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="hash break-all">{info.pubkey}</span>
-                  <button onClick={() => { navigator.clipboard.writeText(info.pubkey); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="text-xs font-semibold text-jade">
-                    {copied ? <L id="Tersalin" en="Copied" /> : <L id="Salin" en="Copy" />}
+                  <button onClick={() => copy("pk", info.pubkey)} className="text-xs font-semibold text-jade">
+                    {copied === "pk" ? <L id="Tersalin" en="Copied" /> : <L id="Salin" en="Copy" />}
                   </button>
                 </div>
               </div>
               <div>
-                <p className="mb-1 text-muted"><L id="Alamat isi saldo (CKB testnet)" en="Top-up address (CKB testnet)" /></p>
-                <span className="hash break-all">{address}</span>
+                <p className="mb-1 text-muted"><L id={`Alamat isi saldo (CKB ${netLabel})`} en={`Top-up address (CKB ${netLabel})`} /></p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="hash break-all">{address}</span>
+                  {address && <button onClick={() => copy("addr", address)} className="text-xs font-semibold text-jade">{copied === "addr" ? <L id="Tersalin" en="Copied" /> : <L id="Salin" en="Copy" />}</button>}
+                </div>
                 <p className="mt-1 text-xs text-muted">
-                  <L id="Isi gratis dari" en="Fill it for free from the" />{" "}
-                  <a href="https://faucet.nervos.org/" target="_blank" rel="noreferrer" className="font-semibold text-jade underline"><L id="faucet testnet Nervos" en="Nervos testnet faucet" /></a>.
+                  {CHAIN === "mainnet"
+                    ? <L id="Kirim CKB dari bursa atau dompetmu ke alamat ini. Ini uangmu sendiri; kuncinya hanya ada di perangkat ini."
+                      en="Send CKB from an exchange or your wallet to this address. It is your own money; the key exists only on this device." />
+                    : <><L id="Isi gratis dari" en="Fill it for free from the" />{" "}
+                      <a href="https://faucet.nervos.org/" target="_blank" rel="noreferrer" className="font-semibold text-jade underline"><L id="faucet testnet Nervos" en="Nervos testnet faucet" /></a>.</>}
                 </p>
               </div>
             </div>
@@ -250,51 +251,88 @@ export function Wallet() {
 
           <div className="card p-5">
             <p className="eyebrow text-jade"><L id="Langkah 2" en="Step 2" /></p>
-            <h3 className="mt-1 text-lg font-bold"><L id="Buka jalur pembayaran" en="Open a payment channel" /></h3>
+            <h3 className="mt-1 text-lg font-bold"><L id="Buka jalur pembayaran ke hub Aldgate" en="Open a payment channel to the Aldgate hub" /></h3>
             <p className="mt-1 text-sm text-muted">
-              <L id={`Kunci ${CHANNEL_CKB} CKB di channel ke node testnet publik. Setelah siap (sekitar 1 sampai 2 menit), kamu bisa membayar setoran arisan dari tab ini.`}
-                en={`Lock ${CHANNEL_CKB} CKB in a channel to a public testnet node. Once it is ready (about 1 to 2 minutes) you can pay circle shares from this tab.`} />
+              <L id={`Kunci ${CHANNEL_CKB} CKB di channel. Ini titipan, bukan biaya: tutup kapan saja dan semuanya kembali kecuali ongkos transaksi kecil.`}
+                en={`Lock ${CHANNEL_CKB} CKB in a channel. It is a deposit, not a fee: close it any time and it all comes back except a small transaction fee.`} />
             </p>
             {channels.length > 0 && (
               <ul className="mt-4 space-y-2 text-sm">
                 {channels.map((c) => (
                   <li key={c.channel_id} className="flex flex-wrap justify-between gap-2 rounded-2xl bg-mist/60 px-4 py-3">
                     <span className="hash">{c.channel_id.slice(0, 14)}…</span>
-                    <span>{c.state.state_name}</span>
+                    <span>{String(c.state.state_name)}</span>
                     <span className="font-semibold">{fmt(ckb(c.local_balance))} CKB</span>
                   </li>
                 ))}
               </ul>
             )}
-            <button onClick={openChannel} disabled={busy === "channel" || (balance ?? 0) < CHANNEL_CKB + 100} className="btn btn-primary mt-4 disabled:opacity-40">
+            {CHAIN === "testnet" && API && (
+              <div className="mt-4 rounded-2xl bg-mist/60 p-4 text-sm">
+                <p className="font-semibold"><L id="Cara tercepat di testnet" en="Fastest way on testnet" /></p>
+                <p className="mt-1 text-muted"><L id="Hub Aldgate membuka channel ke dompetmu dan mengirim 200 CKB uji lewat Fiber. Tanpa faucet, tanpa menunggu blok." en="The Aldgate hub opens a channel to your wallet and sends 200 test CKB over Fiber. No faucet, no waiting on blocks." /></p>
+                <button onClick={topup} disabled={busy === "topup"} className="btn btn-primary mt-3 h-10 text-sm disabled:opacity-50">
+                  {busy === "topup" ? <L id="Sedang diisi…" en="Topping up…" /> : <L id="Isi 200 CKB uji" en="Get 200 test CKB" />}
+                </button>
+                {topupMsg && <p className="mt-2">{topupMsg}</p>}
+              </div>
+            )}
+            <button onClick={openChannel} disabled={busy === "channel" || !canOpen} className="btn btn-primary mt-4 disabled:opacity-40">
               {busy === "channel" ? <L id="Membuka…" en="Opening…" /> : <L id={`Buka channel ${CHANNEL_CKB} CKB`} en={`Open a ${CHANNEL_CKB} CKB channel`} />}
             </button>
-            {(balance ?? 0) < CHANNEL_CKB + 100 && <p className="mt-2 text-xs text-muted"><L id={`Butuh minimal ${CHANNEL_CKB + 100} CKB di alamat isi saldo.`} en={`Needs at least ${CHANNEL_CKB + 100} CKB at the top-up address.`} /></p>}
+            {!canOpen && <p className="mt-2 text-xs text-muted"><L id={`Butuh minimal ${CHANNEL_CKB + HEADROOM_CKB} CKB di alamat isi saldo.`} en={`Needs at least ${CHANNEL_CKB + HEADROOM_CKB} CKB at the top-up address.`} /></p>}
+            {err && <p className="mt-2 text-sm text-signal">{err}</p>}
           </div>
 
           <div className="card p-5">
             <p className="eyebrow text-jade"><L id="Langkah 3" en="Step 3" /></p>
-            <h3 className="mt-1 text-lg font-bold"><L id="Bayar setoran" en="Pay a share" /></h3>
-            <p className="mt-1 text-sm text-muted"><L id="Tempel invoice setoran dari layar arisanmu. Uangnya terkunci untuk penerima giliran sampai semua anggota membayar." en="Paste the share invoice from your circle screen. The money is locked for this round's recipient until everyone has paid." /></p>
-            <textarea value={invoice} onChange={(e) => setInvoice(e.target.value)} rows={3} spellCheck={false} placeholder="fibt…"
-              className="hash mt-4 w-full rounded-2xl border border-line bg-paper p-4 outline-none focus:border-jade" />
-            <button onClick={pay} disabled={!invoice.trim() || busy === "pay" || ready.length === 0} className="btn btn-primary mt-3 disabled:opacity-40">
-              {busy === "pay" ? <L id="Membayar…" en="Paying…" /> : <L id="Bayar dari dompet ini" en="Pay from this wallet" />}
-            </button>
-            {payMsg && <p className="hash mt-3 text-sm">{payMsg}</p>}
+            <h3 className="mt-1 text-lg font-bold"><L id="Ikut arisan" en="Join a circle" /></h3>
+            <p className="mt-1 text-sm text-muted">
+              <L id="Buat atau gabung arisan. Kolom node terisi sendiri, dan di layar arisan kamu membayar dengan satu ketukan. Saat giliranmu, pot masuk ke dompet ini begitu kamu membuka Aldgate."
+                en="Start or join a circle. The node field fills itself in, and on the circle screen you pay with one tap. When it is your turn, the pot lands in this wallet as soon as you open Aldgate." />
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/buat" className="btn btn-primary h-10 text-sm"><L id="Buat arisan" en="Start a circle" /></Link>
+              <Link href="/saya" className="btn btn-ghost h-10 text-sm"><L id="Arisanku" en="My circles" /></Link>
+            </div>
+            <details className="mt-4 text-sm">
+              <summary className="cursor-pointer font-semibold text-muted"><L id="Bayar invoice Fiber lain" en="Pay another Fiber invoice" /></summary>
+              <textarea value={invoice} onChange={(e) => setInvoice(e.target.value)} rows={3} spellCheck={false} placeholder={CHAIN === "mainnet" ? "fibb…" : "fibt…"}
+                className="hash mt-3 w-full rounded-2xl border border-line bg-paper p-4 outline-none focus:border-jade" />
+              <button onClick={pay} disabled={!invoice.trim() || busy === "pay" || ready.length === 0} className="btn btn-primary mt-3 h-10 text-sm disabled:opacity-40">
+                {busy === "pay" ? <L id="Membayar…" en="Paying…" /> : <L id="Bayar dari dompet ini" en="Pay from this wallet" />}
+              </button>
+              {payMsg && <p className="hash mt-3">{payMsg}</p>}
+            </details>
           </div>
 
-          <p className="text-sm text-muted">
-            <L id="Kunci publikmu sudah diingat. Saat" en="Your public key is remembered. When you" />{" "}
-            <Link href="/buat" className="font-semibold text-jade underline"><L id="membuat" en="start" /></Link>{" "}
-            <L id="atau bergabung ke arisan, kolom node terisi sendiri." en="or join a circle, the node field fills itself in." />
-          </p>
-        </>
-      )}
+          <div className="card p-5">
+            <p className="eyebrow text-muted"><L id="Tarik dana" en="Withdraw" /></p>
+            <h3 className="mt-1 text-lg font-bold"><L id="Tutup channel dan kirim ke alamatmu" en="Close the channel and send to your address" /></h3>
+            <p className="mt-1 text-sm text-muted">
+              <L id="Semua saldo channel dikirim ke alamat CKB yang kamu tulis, misalnya alamat setoran bursa atau dompet JoyID."
+                en="The whole channel balance goes to the CKB address you type, for example an exchange deposit address or a JoyID wallet." />
+            </p>
+            <input value={withdrawTo} onChange={(e) => setWithdrawTo(e.target.value)} spellCheck={false}
+              placeholder={CHAIN === "mainnet" ? "ckb1q…" : "ckt1q…"}
+              className="hash mt-3 h-11 w-full rounded-2xl border border-line bg-paper px-4 text-sm outline-none focus:border-jade" />
+            <button onClick={withdraw} disabled={!withdrawTo.trim() || busy === "withdraw" || ready.length === 0} className="btn mt-3 h-10 bg-ink text-sm text-white disabled:opacity-40">
+              {busy === "withdraw" ? <L id="Menutup…" en="Closing…" /> : <L id="Tutup dan tarik" en="Close and withdraw" />}
+            </button>
+            {withdrawMsg && <p className="mt-2 text-sm">{withdrawMsg}</p>}
+          </div>
 
-      {err && <p className="rounded-2xl bg-[#fdeeee] p-4 text-sm text-signal">{err}</p>}
-      {passkey.reason && !passkey.supported && phase !== "checking" && (
-        <p className="text-xs text-muted"><L id="Status passkey" en="Passkey status" />: {passkey.reason}</p>
+          {log.length > 0 && (
+            <div className="card p-5">
+              <p className="eyebrow text-muted"><L id="Yang dikerjakan agenmu" en="What your agent did" /></p>
+              <ol className="mt-2 space-y-1 text-xs">
+                {log.slice(0, 12).map((l, i) => (
+                  <li key={i} className="flex gap-2"><span className="hash text-muted">{l.at.slice(11, 19)}</span><span className="font-medium">{l.circle}</span><span>{l.msg}</span></li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

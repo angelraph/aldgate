@@ -28,6 +28,7 @@ import { AppError, Service, type Actor, type InvoiceInspector } from "./service.
 import { Attestor, hubWitness, rpcFeeNode } from "./witness.js";
 import { hubLiquidity } from "./liquidity.js";
 import { registerDemoRoom, type DemoRoomOptions } from "./bots.js";
+import { registerTopup } from "./topup.js";
 
 export function hubInspector(url: string): InvoiceInspector {
   return {
@@ -98,6 +99,8 @@ export async function buildServer(opts: {
   /** Let the hub open inbound channels for recipients (just-in-time). */
   jitInbound?: boolean;
   cancelMarginMs?: number;
+  /** Testnet only: let the hub give new browser wallets a small test balance (default on). */
+  topup?: boolean;
   /** Judge room with bot members on real nodes. */
   demoRoom?: Omit<DemoRoomOptions, "asset">;
 }) {
@@ -401,6 +404,7 @@ export async function buildServer(opts: {
     await close();
   });
   if (opts.demoRoom) registerDemoRoom(app, service, { ...opts.demoRoom, asset });
+  if (opts.hubRpcUrl && network().chain === "testnet" && opts.topup !== false) registerTopup(app, opts.hubRpcUrl);
   return { app, service };
 }
 

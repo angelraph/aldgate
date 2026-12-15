@@ -1,0 +1,126 @@
+"use client";
+
+// The member's own Fiber node, running in this browser tab (fiber-js WASM via
+// @fiber-pay/sdk). One node per tab, shared by every screen: the wallet page
+// starts it, the circle screens pay and settle with it. It keeps running while
+// the member moves between pages and stops when the tab closes.
+//
+// Keys are unlocked with a passkey (WebAuthn PRF) or, where the browser has no
+// PRF, a local password. Nothing leaves the browser except Fiber peer traffic.
+
+import { useSyncExternalStore } from "react";
+import { saveNodeKey, API } from "./app";
+
+type Sdk = typeof import("@fiber-pay/sdk/browser");
+export type BrowserNode = InstanceType<Sdk["FiberBrowserNode"]>;
+export type NodeInfo = Awaited<ReturnType<BrowserNode["nodeInfo"]>>;
+
+export const WALLET_ID = "aldgate-wallet";
+export const CHAIN: "testnet" | "mainnet" = process.env.NEXT_PUBLIC_CHAIN === "mainnet" ? "mainnet" : "testnet";
+
+/** What the Aldgate server says about its network: the hub to open a channel with, and the asset. */
+export type NetworkInfo = {
+  chain: "testnet" | "mainnet";
+  currency: string;
+  asset: { name: string; symbol: string; decimals: number; script: { code_hash: `0x${string}`; hash_type: "type" | "data" | "data1" | "data2"; args: `0x${string}` } | null };
+  hubWss: string | null;
+  hubPubkey: string | null;
+  explorer: string;
+};
+
+type State = {
+  phase: "idle" | "starting" | "running" | "error";
+  info: NodeInfo | null;
+  error: string;
+};
+
+let state: State = { phase: "idle", info: null, error: "" };
+let node: BrowserNode | null = null;
+let sdk: Sdk | null = null;
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  for (const l of listeners) l();
+}
+
+export function loadSdk(): Promise<Sdk> {
+  if (sdk) return Promise.resolve(sdk);
+  return import("@fiber-pay/sdk/browser").then((m) => (sdk = m));
+}
+
+export function currentNode(): BrowserNode | null {
+  return state.phase === "running" ? node : null;
+}
+
+export function sdkNow(): Sdk | null {
+  return sdk;
+}
+
+/** Start (or unlock) this browser's node. Safe to call twice. */
+export async function startNode(opts: { password?: string; usePassword: boolean; lang?: string }): Promise<NodeInfo> {
+  if (node && state.phase === "running" && state.info) return state.info;
+  const m = await loadSdk();
+  set({ phase: "starting", error: "" });
+  try {
+    let credential;
+    if (opts.usePassword) {
+      if (!opts.password || opts.password.length < 8) throw new Error(opts.lang === "en" ? "Use at least 8 characters." : "Pakai minimal 8 karakter.");
+      credential = new m.PasswordCredentialProvider(WALLET_ID);
+    } else {
+      const pk = new m.PasskeyCredentialProvider(WALLET_ID);
+      if (!pk.isConfigured()) await pk.register("Aldgate");
+      credential = pk;
+    }
+    const n = new m.FiberBrowserNode({ network: CHAIN, credential, nodeConfig: { logLevel: "error" } });
+    const info = await n.start(opts.usePassword ? { password: opts.password } : {});
+    node = n;
+    saveNodeKey(info.pubkey);
+    set({ phase: "running", info });
+    return info;
+  } catch (e) {
+    set({ phase: "idle", error: (e as Error).message });
+    throw e;
+  }
+}
+
+export async function stopNode() {
+  await node?.stop().catch(() => undefined);
+  node = null;
+  set({ phase: "idle", info: null });
+}
+
+export function useBrowserNode(): State {
+  return useSyncExternalStore(
+    (l) => { listeners.add(l); return () => listeners.delete(l); },
+    () => state,
+    () => state,
+  );
+}
+
+let netPromise: Promise<NetworkInfo | null> | null = null;
+/** The Aldgate server's network, cached for the session. */
+export function aldgateNetwork(): Promise<NetworkInfo | null> {
+  if (!API) return Promise.resolve(null);
+  netPromise ??= fetch(`${API}/network`).then((r) => (r.ok ? (r.json() as Promise<NetworkInfo>) : null)).catch(() => null);
+  return netPromise;
+}
+
+/** Connect to the Aldgate hub (or a public peer) and return its pubkey once the peer shows up. */
+export async function connectHub(n: BrowserNode, fallbackPeer?: string): Promise<`0x${string}`> {
+  const net = await aldgateNetwork();
+  const addr = net?.hubWss ?? fallbackPeer;
+  if (!addr) throw new Error("No hub address");
+  await n.connectPeer({ address: addr });
+  const peerId = addr.split("/p2p/")[1];
+  const deadline = Date.now() + 25_000;
+  while (Date.now() < deadline) {
+    const list = (await n.listPeers()).peers;
+    const p = list.find((x) => (net?.hubPubkey && String(x.pubkey).replace(/^0x/, "") === net.hubPubkey.replace(/^0x/, "")) || (peerId && String(x.address).includes(peerId)));
+    if (p) return p.pubkey as `0x${string}`;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw new Error("The hub did not answer");
+}
+
+export const isReady = (c: { state: { state_name: unknown } }) => ["ChannelReady", "CHANNEL_READY"].includes(String(c.state.state_name));

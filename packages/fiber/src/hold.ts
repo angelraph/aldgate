@@ -13,12 +13,12 @@
 import { toHexQuantity } from "./units.js";
 import { type FiberScript } from "./rusd.js";
 import { assetInfo, network } from "./network.js";
+import type { Hex32 } from "./hash.js";
 
 /** The stablecoin of the current network: RUSD on testnet, USDI on mainnet. */
 function defaultStable(): FiberScript {
   return assetInfo(network().chain === "mainnet" ? "usdi" : "rusd").script!;
 }
-import type { Hex32 } from "./hash.js";
 
 export type InvoiceStatus = "Open" | "Cancelled" | "Expired" | "Received" | "Paid";
 export type PaymentStatus = "Created" | "Inflight" | "Success" | "Failed";

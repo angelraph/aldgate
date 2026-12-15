@@ -4,8 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { L } from "@/lib/lang";
 import { PUBKEY, savedNodeKey, sessions, type Session } from "@/lib/app";
+import { NodeGate } from "@/components/app/NodeGate";
+import { useAgents } from "@/lib/memberAgent";
 
 export function Mine() {
+  // With the wallet open, every circle here is worked in the background:
+  // a pot waiting for this member is collected the moment they come back.
+  useAgents();
   const [list, setList] = useState<Session[]>([]);
   const [key, setKey] = useState("");
   useEffect(() => {
@@ -20,6 +25,8 @@ export function Mine() {
         <h1 className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl"><L id="Arisan di perangkat ini" en="Circles on this device" /></h1>
         <p className="mt-2 text-muted"><L id="Aldgate tidak punya akun dan kata sandi. Keanggotaanmu disimpan di perangkat ini, dan uangmu ada di node-mu." en="Aldgate has no accounts or passwords. Your memberships live on this device, and your money lives on your node." /></p>
       </div>
+
+      {list.length > 0 && <NodeGate compact />}
 
       {list.length === 0 ? (
         <div className="card p-6">

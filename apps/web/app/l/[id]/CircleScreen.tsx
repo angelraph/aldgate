@@ -7,6 +7,9 @@ import { L, useT } from "@/lib/lang";
 import { api, currentRound, formatAmount, latestRounds, useCircle, type Contribution } from "@/lib/app";
 import { Offline, ProofDrawer, StatusPill } from "@/components/app/Bits";
 import { checkChain, type LedgerEvent as VerifyEvent } from "@/lib/verify";
+import { NodeGate } from "@/components/app/NodeGate";
+import { useBrowserNode } from "@/lib/browserNode";
+import { payShare, useAgents } from "@/lib/memberAgent";
 
 type Mine = {
   round: number; attempt: number; roundStatus?: string; isRecipient: boolean;
@@ -16,7 +19,10 @@ type Mine = {
 export function CircleScreen() {
   const t = useT();
   const { id } = useParams<{ id: string }>();
-  const { circle, events, error, session } = useCircle(id);
+  const { circle, events, error, session, reload } = useCircle(id);
+  // While the browser node is on, the member agent works this circle: makes
+  // keys, settles the pot for the recipient, reports payments.
+  useAgents();
   const [proof, setProof] = useState<Contribution | null>(null);
   const [mine, setMine] = useState<Mine>(null);
   const [chainOk, setChainOk] = useState<boolean | null>(null);
@@ -104,7 +110,8 @@ export function CircleScreen() {
           </div>
 
           <div className="space-y-4">
-            <MyShare mine={mine} asset={circle.asset} session={!!session} />
+            {session && <NodeGate compact />}
+            <MyShare mine={mine} asset={circle.asset} circleId={circle.id} session={!!session} onPaid={reload} />
             <div className="card p-5">
               <p className="eyebrow text-muted"><L id="Catatan berantai" en="Chained record" /></p>
               <p className="mt-2 text-sm">
@@ -161,8 +168,24 @@ export function CircleScreen() {
   );
 }
 
-function MyShare({ mine, asset, session }: { mine: Mine; asset: string; session: boolean }) {
+function MyShare({ mine, asset, circleId, session, onPaid }: { mine: Mine; asset: string; circleId: string; session: boolean; onPaid: () => void }) {
   const [copied, setCopied] = useState(false);
+  const { phase } = useBrowserNode();
+  const [paying, setPaying] = useState(false);
+  const [payErr, setPayErr] = useState("");
+  const payNow = async (contributionId: string) => {
+    setPaying(true);
+    setPayErr("");
+    try {
+      const r = await payShare(circleId, contributionId);
+      if (r?.status === "Failed") setPayErr(r.failed_error ?? "Failed");
+      onPaid();
+    } catch (e) {
+      setPayErr((e as Error).message);
+    } finally {
+      setPaying(false);
+    }
+  };
   if (!session) {
     return <div className="card p-5 text-sm text-muted"><L id="Kamu melihat arisan ini sebagai tamu. Anggota masuk lewat tautan undangan." en="You are viewing this circle as a guest. Members join through the invite link." /></div>;
   }
@@ -173,6 +196,11 @@ function MyShare({ mine, asset, session }: { mine: Mine; asset: string; session:
         <p className="eyebrow text-brass"><L id="Giliranmu" en="Your turn" /></p>
         <p className="mt-2 text-lg font-bold"><L id="Pot putaran ini untukmu." en="This round's pot is yours." /></p>
         <p className="mt-1 text-sm text-white/70"><L id="Node-mu membuat tagihan tertahan untuk setiap penyetor dan melunasinya bersama saat semua terkunci." en="Your node issues a held invoice for each payer and settles them together once all are locked." /></p>
+        <p className="mt-2 text-sm text-white/70">
+          {phase === "running"
+            ? <L id="Dompetmu menyala, jadi pot diterima otomatis begitu lengkap." en="Your wallet is on, so the pot is collected automatically once it is complete." />
+            : <L id="Tidak perlu online terus. Setoran menunggu terkunci sampai 13 hari; buka dompetmu kapan saja dan pot langsung diterima." en="No need to stay online. Shares wait, locked, for up to 13 days; open your wallet any time and the pot is collected right away." />}
+        </p>
       </div>
     );
   }
@@ -186,13 +214,23 @@ function MyShare({ mine, asset, session }: { mine: Mine; asset: string; session:
       </div>
       <p className="mt-2 font-mono text-2xl font-bold">{formatAmount(c.amountBase, asset)}</p>
       {c.needsHash && <p className="mt-2 text-sm text-muted"><L id="Node-mu sedang membuat kunci setoran. Kuncinya tetap di node-mu sampai semua terkunci." en="Your node is making the key for your share. It stays on your node until everyone is locked." /></p>}
-      {c.invoice && c.status === "invoiced" && (
+      {c.invoice && ["invoiced", "failed"].includes(c.status) && (
         <div className="mt-3">
-          <p className="text-sm text-muted"><L id="Bayar tagihan ini dari node Fiber-mu (send_payment). Agen Aldgate di node-mu melakukannya otomatis." en="Pay this invoice from your Fiber node (send_payment). The Aldgate agent next to your node does it for you." /></p>
-          <button onClick={() => { navigator.clipboard.writeText(c.invoice!); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-            className="hash mt-2 w-full truncate rounded-2xl bg-paper px-3 py-2 text-left text-xs hover:bg-mist" title={c.invoice}>
-            {copied ? "✓ copied" : c.invoice}
-          </button>
+          {phase === "running" ? (
+            <button onClick={() => payNow(c.id)} disabled={paying} className="btn btn-primary w-full disabled:opacity-50">
+              {paying ? <L id="Mengunci setoran…" en="Locking your share…" /> : <L id="Bayar dari dompet browser" en="Pay from browser wallet" />}
+            </button>
+          ) : (
+            <p className="text-sm text-muted"><L id="Buka dompet Fiber-mu di atas untuk membayar dengan satu ketukan." en="Open your Fiber wallet above to pay with one tap." /></p>
+          )}
+          {payErr && <p className="mt-2 text-sm text-signal">{payErr}</p>}
+          <details className="mt-3 text-xs text-muted">
+            <summary className="cursor-pointer"><L id="Bayar dari node lain" en="Pay from another node" /></summary>
+            <button onClick={() => { navigator.clipboard.writeText(c.invoice!); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+              className="hash mt-2 w-full truncate rounded-2xl bg-paper px-3 py-2 text-left hover:bg-mist" title={c.invoice}>
+              {copied ? "✓ copied" : c.invoice}
+            </button>
+          </details>
         </div>
       )}
       {c.status === "locked" && <p className="mt-2 text-sm text-jade"><L id="Terkunci. Uangmu hanya bisa ke penerima, dan kembali kalau putaran batal." en="Locked. Your money can only reach the recipient, and comes back if the round fails." /></p>}

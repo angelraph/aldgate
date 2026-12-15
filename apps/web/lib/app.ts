@@ -23,7 +23,7 @@ export type Circle = {
   id: string; name: string; status: string; shareBase: string; shareIdr: string; size: number;
   orderMode: string; keyMode: string; guarantee: boolean; feeBase: string; windowSeconds: number;
   seedCommitment: string; seedRevealed: string | null; currentRound: number; currentRoundId: string | null;
-  attestor: string | null; inviteCode?: string; asset: string;
+  attestor: string | null; inviteCode?: string; asset: string; decimals?: number; chain?: "testnet" | "mainnet";
   bidding: null | { round: number; phase: string | null; maxDiscountBase: string; bids: { memberId: string; status: string; discountBase?: string }[] };
   members: Member[]; rounds: Round[];
   guarantees: { id: string; memberId: string; round: number; recipientId: string; paymentHash: string; amountBase: string; status: string }[];
@@ -124,10 +124,15 @@ export function currentRound(c: Circle) {
   return c.rounds.find((r) => r.id === c.currentRoundId) ?? latestRounds(c.rounds).find((r) => r.status !== "settled");
 }
 
+/** Token decimals by symbol: USDI has 6, CKB and RUSD have 8. */
+const DECIMALS: Record<string, number> = { USDI: 6 };
+
 export function formatAmount(base: string | bigint, asset: string) {
+  const d = DECIMALS[asset] ?? 8;
+  const unit = 10n ** BigInt(d);
   const b = BigInt(base);
-  const whole = b / 100_000_000n;
-  const frac = (b % 100_000_000n).toString().padStart(8, "0").replace(/0+$/, "");
+  const whole = b / unit;
+  const frac = (b % unit).toString().padStart(d, "0").replace(/0+$/, "");
   return `${whole.toLocaleString("id-ID")}${frac ? "," + frac.slice(0, 4) : ""} ${asset}`;
 }
 
