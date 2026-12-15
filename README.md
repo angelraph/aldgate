@@ -1,5 +1,7 @@
 # Aldgate
 
+[![CI](https://github.com/angelraph/aldgate/actions/workflows/ci.yml/badge.svg)](https://github.com/angelraph/aldgate/actions/workflows/ci.yml)
+
 **Arisan tanpa pegang uang.** Save together. Nobody holds the pot.
 
 Aldgate is an arisan (a rotating savings circle) that runs on Fiber Network hold invoices. Every member's share is locked for the person whose turn it is. When the last share arrives, all of them settle at once. If anyone is missing when the window closes, every share goes back to the person who paid it. Nobody, not the treasurer and not us, ever holds the pot.

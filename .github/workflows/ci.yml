@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # The pnpm version comes from packageManager in package.json (pnpm 11).
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Fiber package typecheck
+        run: pnpm --filter @aldgate/fiber typecheck
+      - name: Fiber package tests
+        run: pnpm --filter @aldgate/fiber test
+
+      - name: Coordinator typecheck
+        run: pnpm --filter @aldgate/coordinator typecheck
+      - name: Coordinator tests
+        run: pnpm --filter @aldgate/coordinator test
+
+      - name: Web typecheck
+        working-directory: apps/web
+        run: |
+          pnpm exec next typegen
+          pnpm exec tsc --noEmit

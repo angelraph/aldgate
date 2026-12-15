@@ -1,6 +1,6 @@
-# The free Render plan sleeps after 15 minutes without visitors.
-# Visit the Aldgate API every 10 minutes so it stays up for judges.
-# Set the repository variable ALDGATE_API_URL to the service URL.
+# Check the Aldgate API on the VPS every 10 minutes. A failed run means the
+# server is down, and GitHub emails the repository owner.
+# The repository variable ALDGATE_API_URL holds the API address.
 name: keep-awake
 on:
   schedule:

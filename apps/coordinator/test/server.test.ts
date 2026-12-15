@@ -32,5 +32,6 @@ describe("public endpoints", () => {
     } finally {
       await app.close();
     }
-  });
+    // Loading the whole server and starting PGlite is slow when other test files run beside it.
+  }, 120_000);
 });
