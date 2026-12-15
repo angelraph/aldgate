@@ -55,13 +55,24 @@ const DOTS: [number, number][] = (() => {
   return out;
 })();
 
+// About a thousand dots drawn as three paths of zero-length round-capped
+// strokes, in three brightness bands. Keeps the page HTML small.
+const DOT_PATHS: string[] = (() => {
+  const bands = ["", "", ""];
+  DOTS.forEach(([lon, lat], i) => {
+    const [x, y] = px(lon, lat);
+    const band = Math.abs(Math.round(Math.sin(i * 1.7) * 1.4)) % 3;
+    bands[band] += `M${x.toFixed(0)} ${y.toFixed(0)}h0`;
+  });
+  return bands;
+})();
+
 export function DotMap({ className = "" }: { className?: string }) {
   return (
     <svg viewBox={`0 0 ${49.5 * S} ${18 * S}`} className={className} aria-hidden>
-      {DOTS.map(([lon, lat], i) => {
-        const [x, y] = px(lon, lat);
-        return <circle key={i} cx={x} cy={y} r={2.6} fill="#12b886" opacity={0.35 + 0.25 * Math.sin(i * 1.7)} />;
-      })}
+      {DOT_PATHS.map((d, i) => (
+        <path key={i} d={d} stroke="#12b886" strokeWidth={5.2} strokeLinecap="round" opacity={[0.28, 0.42, 0.58][i]} />
+      ))}
       {CITIES.map(([name, lon, lat], i) => {
         const [x, y] = px(lon, lat);
         return (
