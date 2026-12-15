@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { LangProvider } from "@/lib/lang";
+import { LANG_BOOT, LangProvider } from "@/lib/lang";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { PwaRegister } from "@/components/PwaRegister";
@@ -51,7 +51,10 @@ export const viewport: Viewport = { themeColor: "#0b1410", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
+    <html lang="id" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LANG_BOOT }} />
+      </head>
       <body>
         <LangProvider>
           <Nav />

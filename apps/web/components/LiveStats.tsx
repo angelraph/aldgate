@@ -99,30 +99,27 @@ export function LiveStats({ recorded, dark = false }: { recorded: Stats & { reco
   );
 }
 
+// The real number is in the HTML from the start (crawlers, link previews, slow
+// phones and readers without JavaScript never see a zero). When the live
+// figure changes, it rolls from the old value to the new one.
 function CountUp({ to }: { to: number }) {
-  const [v, setV] = useState(0);
-  const ref = useRef<HTMLSpanElement>(null);
+  const [v, setV] = useState(to);
+  const shown = useRef(to);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    const from = shown.current;
+    if (from === to) return;
     let raf = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e?.isIntersecting) return;
-      const start = performance.now();
-      const from = 0;
-      const step = (t: number) => {
-        const k = Math.min(1, (t - start) / 900);
-        setV(from + (to - from) * (1 - Math.pow(1 - k, 3)));
-        if (k < 1) raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
-      io.disconnect();
-    });
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
+    const start = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / 700);
+      const x = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      shown.current = x;
+      setV(x);
+      if (k < 1) raf = requestAnimationFrame(step);
+      else shown.current = to;
     };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
   }, [to]);
-  return <span ref={ref}>{Number.isInteger(to) ? Math.round(v) : v.toFixed(1)}</span>;
+  return <span>{Number.isInteger(to) ? Math.round(v) : v.toFixed(1)}</span>;
 }

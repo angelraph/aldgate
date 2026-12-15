@@ -12,12 +12,9 @@ const LangCtx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("id");
   useEffect(() => {
-    // A saved choice wins. Otherwise follow the browser: Indonesian browsers
-    // get Bahasa, everyone else gets English.
-    const saved = localStorage.getItem("aldgate-lang");
-    const pick: Lang = saved === "en" || saved === "id"
-      ? saved
-      : (navigator.languages ?? [navigator.language]).some((l) => /^(id|ms)\b/i.test(l)) ? "id" : "en";
+    // LANG_BOOT already picked it before paint (saved choice, else the
+    // browser's language); adopt that for strings set through useT.
+    const pick: Lang = document.documentElement.lang === "en" ? "en" : "id";
     setLangState(pick);
     document.documentElement.lang = pick;
     tellWorker(pick);
@@ -39,11 +36,19 @@ function tellWorker(l: Lang) {
 
 export const useLang = () => useContext(LangCtx);
 
-/** Inline bilingual text: <L id="Bayar" en="Pay" /> */
+/**
+ * Inline bilingual text: <L id="Bayar" en="Pay" />
+ * Both languages are in the HTML and CSS shows one, chosen by <html lang>,
+ * which a tiny script in <head> sets before the first paint. So an English
+ * visitor never sees a flash of Bahasa, and pages stay static.
+ */
 export function L({ id, en }: { id: ReactNode; en: ReactNode }) {
-  const { lang } = useLang();
-  return <>{lang === "en" ? en : id}</>;
+  if (id === en) return <>{id}</>;
+  return <><span className="l-id">{id}</span><span className="l-en">{en}</span></>;
 }
+
+/** Runs in <head> before paint: saved choice, else the browser's language. */
+export const LANG_BOOT = `try{var s=localStorage.getItem("aldgate-lang");var l=s==="en"||s==="id"?s:((navigator.languages||[navigator.language]).some(function(x){return /^(id|ms)\\b/i.test(x)})?"id":"en");document.documentElement.lang=l}catch(e){}`;
 
 /** Same as L for attributes and plain strings. */
 export function useT() {
