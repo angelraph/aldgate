@@ -69,7 +69,9 @@ self.addEventListener("push", (e) => {
     .then((r) => (r ? r.text() : null))
     .catch(() => null)
     .then((l) => l || (/^(id|ms)\b/i.test(self.navigator.language || "") ? "id" : "en"));
-  e.waitUntil(lang.then((l) => {
+  // Keep a record of the last alert received, so delivery can be checked.
+  const note = caches.open(PREFS).then((c) => c.put("/__lastpush", new Response(JSON.stringify({ at: new Date().toISOString(), tag: n.tag || "" })))).catch(() => undefined);
+  e.waitUntil(note.then(() => lang).then((l) => {
     const pick = (t, d) => (t && typeof t === "object" ? (l === "en" ? t.en : t.id) : t) || d;
     return self.registration.showNotification(pick(n.title, "Aldgate"), {
       body: pick(n.body, ""),
