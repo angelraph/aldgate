@@ -1,4 +1,4 @@
-// Aldgate coordinator HTTP + WebSocket API.
+﻿// Aldgate coordinator HTTP + WebSocket API.
 //
 //   COORDINATOR_SECRET   required, seals preimages and the kocok seed
 //   DATABASE_URL         Postgres; without it PGlite stores data in DATA_DIR
@@ -10,6 +10,7 @@
 //   HUB_WITNESS          "off" to skip the hub lock check (default on with HUB_RPC_URL)
 //   ATTESTOR_SECRET      seeds the Ed25519 attestor key (defaults to COORDINATOR_SECRET)
 //   PLATFORM_FEES        "on" to invoice the platform fee from the hub node
+//   JIT_INBOUND          "on" to let the hub open inbound channels for recipients
 
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
@@ -23,6 +24,8 @@ import { events as eventsTable, surveys } from "./schema.js";
 import { sql } from "drizzle-orm";
 import { AppError, Service, type Actor, type InvoiceInspector } from "./service.js";
 import { Attestor, hubWitness, rpcFeeNode } from "./witness.js";
+import { hubLiquidity } from "./liquidity.js";
+import { registerDemoRoom, type DemoRoomOptions } from "./bots.js";
 
 export function hubInspector(url: string): InvoiceInspector {
   return {
@@ -87,7 +90,11 @@ export async function buildServer(opts: {
   attestorSecret?: string;
   /** Invoice the platform fee from the hub node. */
   fees?: boolean;
+  /** Let the hub open inbound channels for recipients (just-in-time). */
+  jitInbound?: boolean;
   cancelMarginMs?: number;
+  /** Judge room with bot members on real nodes. */
+  demoRoom?: Omit<DemoRoomOptions, "asset">;
 }) {
   const { db, close } = await openDb({ url: opts.databaseUrl, dataDir: opts.dataDir });
   const subscribers = new Map<string, Set<(msg: string) => void>>();
@@ -102,6 +109,7 @@ export async function buildServer(opts: {
     witness: witnessOn ? hubWitness(opts.hubRpcUrl!) : undefined,
     attestor: witnessOn ? new Attestor(opts.attestorSecret ?? opts.secret) : undefined,
     feeNode: opts.hubRpcUrl && opts.fees ? await rpcFeeNode(opts.hubRpcUrl, asset) : undefined,
+    liquidity: opts.hubRpcUrl && opts.jitInbound ? hubLiquidity(opts.hubRpcUrl, asset) : undefined,
     cancelMarginMs: opts.cancelMarginMs,
     asset,
     notify: (circleId, kind, data) => {
@@ -356,6 +364,7 @@ export async function buildServer(opts: {
     clearInterval(timer);
     await close();
   });
+  if (opts.demoRoom) registerDemoRoom(app, service, { ...opts.demoRoom, asset });
   return { app, service };
 }
 
@@ -376,6 +385,11 @@ if (isMain) {
     witness: process.env.HUB_WITNESS !== "off",
     attestorSecret: process.env.ATTESTOR_SECRET,
     fees: process.env.PLATFORM_FEES === "on",
+    jitInbound: process.env.JIT_INBOUND === "on",
+    // DEMO_NODES={"bots":[{"name":"citra","rpcUrl":"..."},...],"judge":{"name":"hub","rpcUrl":"..."}}
+    demoRoom: process.env.DEMO_NODES
+      ? { selfUrl: `http://127.0.0.1:${process.env.PORT ?? 8787}`, ...JSON.parse(process.env.DEMO_NODES) }
+      : undefined,
     logger: true,
   });
   await app.listen({ host: process.env.HOST ?? "0.0.0.0", port: Number(process.env.PORT ?? 8787) });

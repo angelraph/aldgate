@@ -1,0 +1,16 @@
+{
+  "circleId": "c_Hqo9NxHVnRrE3g",
+  "inboundBefore": "970071214",
+  "opening": {
+    "round": 1,
+    "attempt": 1,
+    "channel": "0xc2bee30d4bf86558fd0deadc48a1a75f5d46aaad571fcbc7cc1cc5c032611ba4",
+    "hadBase": "970071214",
+    "potBase": "1000000000",
+    "amountBase": "1100000000",
+    "recipientId": "m_88VlahmyE9Jo4Q"
+  },
+  "channelReadySeconds": 101,
+  "settled": true,
+  "at": "2026-12-15T07:15:28.881Z"
+}

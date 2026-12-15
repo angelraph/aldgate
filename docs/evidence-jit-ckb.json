@@ -1,0 +1,465 @@
+{
+  "kind": "aldgate-evidence-v1",
+  "generatedAt": "2026-12-15T07:15:28.879Z",
+  "circle": {
+    "id": "c_Hqo9NxHVnRrE3g",
+    "name": "Arisan Jalur Baru",
+    "status": "active",
+    "shareBase": "500000000",
+    "shareIdr": "82500",
+    "size": 3,
+    "orderMode": "fixed",
+    "keyMode": "payer",
+    "guarantee": false,
+    "feeBase": "0",
+    "windowSeconds": 1200,
+    "seedCommitment": "0xa58ccb07f9d6424f3222131a93da9e1de8a95814457df1894458c9d9d9a4e093",
+    "seedRevealed": null,
+    "currentRound": 2,
+    "currentRoundId": "r_CN0mNbFFIfug8w",
+    "attestor": "9e6f18bfda88b7da4e64e548a8fa6c18a0f27acecfa26a3de8d57d073bc5b75f",
+    "asset": "CKB",
+    "bidding": null,
+    "members": [
+      {
+        "id": "m_88VlahmyE9Jo4Q",
+        "displayName": "Ani",
+        "phone": "+62812****0001",
+        "nodePubkey": "0397db79158a4e60af6c4a2932d36bba0d6450fe14fc49f53b9f5df54f553e22fe",
+        "isTreasurer": true,
+        "position": 1,
+        "payoutRound": 1,
+        "stallName": null
+      },
+      {
+        "id": "m_VQBvoNmk2R0ZLg",
+        "displayName": "Budi",
+        "phone": "+62812****0002",
+        "nodePubkey": "034eb8b51eed345e8cfe08215564a4b9803e345d5efa93a7f388ec066865b5b5ef",
+        "isTreasurer": false,
+        "position": 2,
+        "payoutRound": 2,
+        "stallName": null
+      },
+      {
+        "id": "m_-JNAINnOfc1Qow",
+        "displayName": "Citra",
+        "phone": "+62812****0003",
+        "nodePubkey": "02dec3d316572262f8b188bc0ba2ed5dfd38d01ec79a6030c2bf21eb037d5f4de3",
+        "isTreasurer": false,
+        "position": 3,
+        "payoutRound": null,
+        "stallName": null
+      }
+    ],
+    "rounds": [
+      {
+        "id": "r_hYwG-qiEKPCFPA",
+        "number": 1,
+        "attempt": 1,
+        "recipientId": "m_88VlahmyE9Jo4Q",
+        "status": "settled",
+        "opensAt": "2026-12-15T07:13:31.699Z",
+        "closesAt": "2026-12-15T07:33:31.699Z",
+        "settledAt": "2026-12-15T07:15:27.200Z",
+        "drawDigest": null,
+        "drawEntropy": null,
+        "drawEligible": null,
+        "discountBase": "0",
+        "contributions": [
+          {
+            "id": "k_eYEPli_i9DtXKQ",
+            "memberId": "m_VQBvoNmk2R0ZLg",
+            "paymentHash": "0x44d9746b2e72e1708740d667fa0a0031b8183eec74b0132e86487cba3e5ae95d",
+            "amountBase": "500000000",
+            "status": "settled",
+            "payerStatus": "Inflight",
+            "receiverStatus": "Paid",
+            "hasInvoice": true,
+            "keyRevealed": true
+          },
+          {
+            "id": "k_PtpNR8ACmuEUaQ",
+            "memberId": "m_-JNAINnOfc1Qow",
+            "paymentHash": "0x680ccbd594cca124e4834871fe466f55839f155408fb1a961507591b68b04427",
+            "amountBase": "500000000",
+            "status": "settled",
+            "payerStatus": "Inflight",
+            "receiverStatus": "Paid",
+            "hasInvoice": true,
+            "keyRevealed": true
+          }
+        ],
+        "fees": []
+      },
+      {
+        "id": "r_CN0mNbFFIfug8w",
+        "number": 2,
+        "attempt": 1,
+        "recipientId": "m_VQBvoNmk2R0ZLg",
+        "status": "scheduled",
+        "opensAt": null,
+        "closesAt": null,
+        "settledAt": null,
+        "drawDigest": null,
+        "drawEntropy": null,
+        "drawEligible": null,
+        "discountBase": "0",
+        "contributions": [],
+        "fees": []
+      }
+    ],
+    "guarantees": [],
+    "spends": []
+  },
+  "ledger": {
+    "events": [
+      {
+        "seq": 1,
+        "type": "circle_created",
+        "payload": {
+          "name": "Arisan Jalur Baru",
+          "size": 3,
+          "feeBase": "0",
+          "keyMode": "payer",
+          "attestor": "9e6f18bfda88b7da4e64e548a8fa6c18a0f27acecfa26a3de8d57d073bc5b75f",
+          "shareIdr": "82500",
+          "guarantee": false,
+          "orderMode": "fixed",
+          "shareBase": "500000000",
+          "windowSeconds": 1200,
+          "seedCommitment": "0xa58ccb07f9d6424f3222131a93da9e1de8a95814457df1894458c9d9d9a4e093"
+        },
+        "at": "2026-12-15T07:13:31.527Z",
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "63656346093a6b27f689809293a48974686c83b338863e4a9128e333bf52f7f4"
+      },
+      {
+        "seq": 2,
+        "type": "member_joined",
+        "payload": {
+          "phone": "+62812****0001",
+          "memberId": "m_88VlahmyE9Jo4Q",
+          "joinNonce": "0x2fa4ebc994be25774d42e3307875d366092013cbf6055896e8ad579cce3bb871",
+          "treasurer": true,
+          "nodePubkey": "0397db79158a4e60af6c4a2932d36bba0d6450fe14fc49f53b9f5df54f553e22fe",
+          "displayName": "Ani"
+        },
+        "at": "2026-12-15T07:13:31.534Z",
+        "prevHash": "63656346093a6b27f689809293a48974686c83b338863e4a9128e333bf52f7f4",
+        "hash": "0474b4b6ffd72ef65e2c013f91b2454c26632887b52265a1d7f8f023e85500b0"
+      },
+      {
+        "seq": 3,
+        "type": "member_joined",
+        "payload": {
+          "phone": "+62812****0002",
+          "memberId": "m_VQBvoNmk2R0ZLg",
+          "joinNonce": "0x4d870ddfaf2a18d24e7a6cca10659ab92c0a2da984f177ff7199d2307f3d3e28",
+          "treasurer": false,
+          "nodePubkey": "034eb8b51eed345e8cfe08215564a4b9803e345d5efa93a7f388ec066865b5b5ef",
+          "displayName": "Budi"
+        },
+        "at": "2026-12-15T07:13:31.595Z",
+        "prevHash": "0474b4b6ffd72ef65e2c013f91b2454c26632887b52265a1d7f8f023e85500b0",
+        "hash": "75ca1a1dbf8ae2ab32db0235a466d28d4f53d392e8c54262de60a9c536564e7a"
+      },
+      {
+        "seq": 4,
+        "type": "member_joined",
+        "payload": {
+          "phone": "+62812****0003",
+          "memberId": "m_-JNAINnOfc1Qow",
+          "joinNonce": "0x2d3a42e6ad6218c34c9053134173edba0d1fd7a4a0c9d1b88cd1a83eca05a681",
+          "treasurer": false,
+          "nodePubkey": "02dec3d316572262f8b188bc0ba2ed5dfd38d01ec79a6030c2bf21eb037d5f4de3",
+          "displayName": "Citra"
+        },
+        "at": "2026-12-15T07:13:31.624Z",
+        "prevHash": "75ca1a1dbf8ae2ab32db0235a466d28d4f53d392e8c54262de60a9c536564e7a",
+        "hash": "c8cb8665b73f05e518f683d6c6f5411f1ee6458131cbdf64e7898ee70fafcec3"
+      },
+      {
+        "seq": 5,
+        "type": "circle_started",
+        "payload": {
+          "size": 3,
+          "members": [
+            "m_88VlahmyE9Jo4Q",
+            "m_VQBvoNmk2R0ZLg",
+            "m_-JNAINnOfc1Qow"
+          ]
+        },
+        "at": "2026-12-15T07:13:31.661Z",
+        "prevHash": "c8cb8665b73f05e518f683d6c6f5411f1ee6458131cbdf64e7898ee70fafcec3",
+        "hash": "ed16b883823d1f52ba59eec3e1463dbc32ba51155f7246855f23e4da32f1f1d3"
+      },
+      {
+        "seq": 6,
+        "type": "recipient_chosen",
+        "payload": {
+          "mode": "fixed",
+          "round": 1,
+          "recipient": "Ani",
+          "recipientId": "m_88VlahmyE9Jo4Q"
+        },
+        "at": "2026-12-15T07:13:31.675Z",
+        "prevHash": "ed16b883823d1f52ba59eec3e1463dbc32ba51155f7246855f23e4da32f1f1d3",
+        "hash": "63e05d52a5cdaf759a9ba6deb000b03e350f8a494a2f54935cca41aebf2dcef7"
+      },
+      {
+        "seq": 7,
+        "type": "round_opened",
+        "payload": {
+          "round": 1,
+          "attempt": 1,
+          "keyMode": "payer",
+          "potBase": "1000000000",
+          "closesAt": "2026-12-15T07:33:31.699Z",
+          "shareBase": "500000000",
+          "recipientId": "m_88VlahmyE9Jo4Q"
+        },
+        "at": "2026-12-15T07:13:31.699Z",
+        "prevHash": "63e05d52a5cdaf759a9ba6deb000b03e350f8a494a2f54935cca41aebf2dcef7",
+        "hash": "4294ba8bf7de287301e2c5d19d2f0a67f94856e3d5bfeafc1afc23787afea5e9"
+      },
+      {
+        "seq": 8,
+        "type": "inbound_opening",
+        "payload": {
+          "round": 1,
+          "attempt": 1,
+          "channel": "0xc2bee30d4bf86558fd0deadc48a1a75f5d46aaad571fcbc7cc1cc5c032611ba4",
+          "hadBase": "970071214",
+          "potBase": "1000000000",
+          "amountBase": "1100000000",
+          "recipientId": "m_88VlahmyE9Jo4Q"
+        },
+        "at": "2026-12-15T07:13:31.750Z",
+        "prevHash": "4294ba8bf7de287301e2c5d19d2f0a67f94856e3d5bfeafc1afc23787afea5e9",
+        "hash": "746e02b4a8bc5db0abce0f8b39d4359d06a07adc5fd0f2bd0c2b907a70d27cdf"
+      },
+      {
+        "seq": 9,
+        "type": "inbound_ready",
+        "payload": {
+          "round": 1,
+          "attempt": 1,
+          "inboundBase": "10970071214",
+          "recipientId": "m_88VlahmyE9Jo4Q"
+        },
+        "at": "2026-12-15T07:15:07.736Z",
+        "prevHash": "746e02b4a8bc5db0abce0f8b39d4359d06a07adc5fd0f2bd0c2b907a70d27cdf",
+        "hash": "c5da07b77f94d8135e4290492d7f6fc639da8af985c055f1a6efe2875b1fe1a6"
+      },
+      {
+        "seq": 10,
+        "type": "hashes_committed",
+        "payload": {
+          "round": 1,
+          "attempt": 1,
+          "paymentHashes": [
+            {
+              "memberId": "m_-JNAINnOfc1Qow",
+              "paymentHash": "0x680ccbd594cca124e4834871fe466f55839f155408fb1a961507591b68b04427"
+            },
+            {
+              "memberId": "m_VQBvoNmk2R0ZLg",
+              "paymentHash": "0x44d9746b2e72e1708740d667fa0a0031b8183eec74b0132e86487cba3e5ae95d"
+            }
+          ]
+        },
+        "at": "2026-12-15T07:15:12.571Z",
+        "prevHash": "c5da07b77f94d8135e4290492d7f6fc639da8af985c055f1a6efe2875b1fe1a6",
+        "hash": "1acf3db8af7bd65fe1e38d05f333e2410db973afe69603d549432801bffd4f54"
+      },
+      {
+        "seq": 11,
+        "type": "collecting",
+        "payload": {
+          "round": 1
+        },
+        "at": "2026-12-15T07:15:14.274Z",
+        "prevHash": "1acf3db8af7bd65fe1e38d05f333e2410db973afe69603d549432801bffd4f54",
+        "hash": "31b2103234262fe652d72ce8a79bbb0dc66b9243244391948b71f3911991d6c8"
+      },
+      {
+        "seq": 12,
+        "type": "share_locked",
+        "payload": {
+          "round": 1,
+          "memberId": "m_VQBvoNmk2R0ZLg",
+          "paymentHash": "0x44d9746b2e72e1708740d667fa0a0031b8183eec74b0132e86487cba3e5ae95d"
+        },
+        "at": "2026-12-15T07:15:16.216Z",
+        "prevHash": "31b2103234262fe652d72ce8a79bbb0dc66b9243244391948b71f3911991d6c8",
+        "hash": "57ecadf3807c843a3cd58a926ac41bf0d999e7e7770136b8f32ce2aeaf2f4171"
+      },
+      {
+        "seq": 13,
+        "type": "share_failed",
+        "payload": {
+          "round": 1,
+          "memberId": "m_-JNAINnOfc1Qow",
+          "paymentHash": "0x680ccbd594cca124e4834871fe466f55839f155408fb1a961507591b68b04427"
+        },
+        "at": "2026-12-15T07:15:16.397Z",
+        "prevHash": "57ecadf3807c843a3cd58a926ac41bf0d999e7e7770136b8f32ce2aeaf2f4171",
+        "hash": "f36a3c38f8c957615e90b423e98675189f263491c8d37d295c3fbd552c19fd13"
+      },
+      {
+        "seq": 14,
+        "type": "share_locked",
+        "payload": {
+          "round": 1,
+          "memberId": "m_-JNAINnOfc1Qow",
+          "paymentHash": "0x680ccbd594cca124e4834871fe466f55839f155408fb1a961507591b68b04427"
+        },
+        "at": "2026-12-15T07:15:25.198Z",
+        "prevHash": "f36a3c38f8c957615e90b423e98675189f263491c8d37d295c3fbd552c19fd13",
+        "hash": "0270df7668ea9305abb4eb9dc2a4835d5e44e5c778d63fc360740a09059d4061"
+      },
+      {
+        "seq": 15,
+        "type": "hub_attested",
+        "payload": {
+          "at": "2026-12-15T07:15:25.196Z",
+          "round": 1,
+          "attempt": 1,
+          "attestor": "9e6f18bfda88b7da4e64e548a8fa6c18a0f27acecfa26a3de8d57d073bc5b75f",
+          "recipient": "0397db79158a4e60af6c4a2932d36bba0d6450fe14fc49f53b9f5df54f553e22fe",
+          "signature": "f2a65e61e783e397a2218f11fb54d5c2891e050ed8d542f67f78d206811419a097795c1849ee7ae1f81c54bb7f0f4fa585c3dd9df893ba778d030939045e3b05",
+          "paymentHashes": [
+            "0x680ccbd594cca124e4834871fe466f55839f155408fb1a961507591b68b04427",
+            "0x44d9746b2e72e1708740d667fa0a0031b8183eec74b0132e86487cba3e5ae95d"
+          ]
+        },
+        "at": "2026-12-15T07:15:25.201Z",
+        "prevHash": "0270df7668ea9305abb4eb9dc2a4835d5e44e5c778d63fc360740a09059d4061",
+        "hash": "d74318432ce268912d083df2284f33b18415370919091899603a7fff232226f7"
+      },
+      {
+        "seq": 16,
+        "type": "round_ready",
+        "payload": {
+          "round": 1,
+          "attempt": 1
+        },
+        "at": "2026-12-15T07:15:25.206Z",
+        "prevHash": "d74318432ce268912d083df2284f33b18415370919091899603a7fff232226f7",
+        "hash": "ddab7c5d26707fc240f882ec178b41eaa5568e56e1d1025f63541af397c8aa87"
+      },
+      {
+        "seq": 17,
+        "type": "recipient_chosen",
+        "payload": {
+          "mode": "fixed",
+          "round": 2,
+          "recipient": "Budi",
+          "recipientId": "m_VQBvoNmk2R0ZLg"
+        },
+        "at": "2026-12-15T07:15:25.214Z",
+        "prevHash": "ddab7c5d26707fc240f882ec178b41eaa5568e56e1d1025f63541af397c8aa87",
+        "hash": "dadd5c5e64ce82fa8e0594d102fa22d5dabea8a0ace54c4e2b515c9adedce8f7"
+      },
+      {
+        "seq": 18,
+        "type": "key_revealed",
+        "payload": {
+          "round": 1,
+          "memberId": "m_VQBvoNmk2R0ZLg",
+          "paymentHash": "0x44d9746b2e72e1708740d667fa0a0031b8183eec74b0132e86487cba3e5ae95d"
+        },
+        "at": "2026-12-15T07:15:25.336Z",
+        "prevHash": "dadd5c5e64ce82fa8e0594d102fa22d5dabea8a0ace54c4e2b515c9adedce8f7",
+        "hash": "7aefc5536e822cffd7cfd7aa88055b9317d738a9cd9e39c235ece60bccdea354"
+      },
+      {
+        "seq": 19,
+        "type": "key_revealed",
+        "payload": {
+          "round": 1,
+          "memberId": "m_-JNAINnOfc1Qow",
+          "paymentHash": "0x680ccbd594cca124e4834871fe466f55839f155408fb1a961507591b68b04427"
+        },
+        "at": "2026-12-15T07:15:25.450Z",
+        "prevHash": "7aefc5536e822cffd7cfd7aa88055b9317d738a9cd9e39c235ece60bccdea354",
+        "hash": "8b06b8ac9f8faf0977948c105d843e8f7de9f3cfd2e5d5aeb91535ec84a4160d"
+      },
+      {
+        "seq": 20,
+        "type": "settling",
+        "payload": {
+          "round": 1,
+          "paymentHashes": [
+            "0x680ccbd594cca124e4834871fe466f55839f155408fb1a961507591b68b04427",
+            "0x44d9746b2e72e1708740d667fa0a0031b8183eec74b0132e86487cba3e5ae95d"
+          ]
+        },
+        "at": "2026-12-15T07:15:27.087Z",
+        "prevHash": "8b06b8ac9f8faf0977948c105d843e8f7de9f3cfd2e5d5aeb91535ec84a4160d",
+        "hash": "8762a9b00fca6797034015d17eee35ac586507b34bab1f44ed7817e718ed5f31"
+      },
+      {
+        "seq": 21,
+        "type": "share_settled",
+        "payload": {
+          "round": 1,
+          "memberId": "m_-JNAINnOfc1Qow",
+          "paymentHash": "0x680ccbd594cca124e4834871fe466f55839f155408fb1a961507591b68b04427"
+        },
+        "at": "2026-12-15T07:15:27.148Z",
+        "prevHash": "8762a9b00fca6797034015d17eee35ac586507b34bab1f44ed7817e718ed5f31",
+        "hash": "aac44057e7841a7fb1bf06d9d93cdd22f3d5971b090313d78070a9bd24986d8c"
+      },
+      {
+        "seq": 22,
+        "type": "share_settled",
+        "payload": {
+          "round": 1,
+          "memberId": "m_VQBvoNmk2R0ZLg",
+          "paymentHash": "0x44d9746b2e72e1708740d667fa0a0031b8183eec74b0132e86487cba3e5ae95d"
+        },
+        "at": "2026-12-15T07:15:27.198Z",
+        "prevHash": "aac44057e7841a7fb1bf06d9d93cdd22f3d5971b090313d78070a9bd24986d8c",
+        "hash": "ab1266afbb2920c42605a8190070ca4bce9a474a99ae4b94c762b48cab3a42f0"
+      },
+      {
+        "seq": 23,
+        "type": "round_settled",
+        "payload": {
+          "round": 1,
+          "attempt": 1,
+          "potBase": "1000000000"
+        },
+        "at": "2026-12-15T07:15:27.201Z",
+        "prevHash": "ab1266afbb2920c42605a8190070ca4bce9a474a99ae4b94c762b48cab3a42f0",
+        "hash": "09156102de9c43bb1333f8da1ffebf27ac30faf39eda28d53d41e6338b52398a"
+      }
+    ],
+    "verified": {
+      "ok": true
+    },
+    "head": "09156102de9c43bb1333f8da1ffebf27ac30faf39eda28d53d41e6338b52398a"
+  },
+  "attestations": [
+    {
+      "at": "2026-12-15T07:15:25.196Z",
+      "round": 1,
+      "attempt": 1,
+      "attestor": "9e6f18bfda88b7da4e64e548a8fa6c18a0f27acecfa26a3de8d57d073bc5b75f",
+      "recipient": "0397db79158a4e60af6c4a2932d36bba0d6450fe14fc49f53b9f5df54f553e22fe",
+      "signature": "f2a65e61e783e397a2218f11fb54d5c2891e050ed8d542f67f78d206811419a097795c1849ee7ae1f81c54bb7f0f4fa585c3dd9df893ba778d030939045e3b05",
+      "paymentHashes": [
+        "0x680ccbd594cca124e4834871fe466f55839f155408fb1a961507591b68b04427",
+        "0x44d9746b2e72e1708740d667fa0a0031b8183eec74b0132e86487cba3e5ae95d"
+      ]
+    }
+  ],
+  "howToVerify": [
+    "Recompute every event hash: sha256(circleId|seq|type|canonical(payload)|at|prevHash), starting from 64 zeros.",
+    "After circle_completed, check sha256(seed) equals seedCommitment, then rerun every kocok draw from recipient_chosen.",
+    "Check each hub_attested signature (Ed25519) over aldgate-attest-v1|round|attempt|recipient|sorted hashes|at.",
+    "For every settled share, sha256(preimage) is the payment hash the recipient's node settled."
+  ]
+}

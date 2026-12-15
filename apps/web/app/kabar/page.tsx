@@ -6,6 +6,15 @@ export const metadata: Metadata = { title: "Kabar", description: "Catatan peruba
 
 const ENTRIES: { date: string; tag: [string, string, "jade" | "brass" | "muted"]; id: string; en: string; points: [string, string][] }[] = [
   {
+    date: "15 Des 2026, 07:20", tag: ["Protokol", "Protocol", "jade"],
+    id: "Lelang, jalur masuk otomatis, ruang juri", en: "Lelang, just-in-time inbound, judge room",
+    points: [
+      ["Arisan lelang di testnet: tawaran tertutup Budi 1 CKB menang, kedua penyetor membayar 4,5 bukan 5", "Bidding arisan on testnet: Budi's sealed bid of 1 CKB won, both payers paid 4.5 instead of 5"],
+      ["Ani hanya bisa menerima 9,70 CKB, potnya 10. Hub membuka saluran baru dalam 101 detik dan pot tetap sampai", "Ani could only receive 9.70 CKB against a 10 CKB pot. The hub opened a new channel in 101 seconds and the pot still arrived"],
+      ["Ruang juri: tiga anggota bot dengan node sendiri, kursimu membayar dari dompet demo; lunas 5 detik setelah Bayar", "Judge room: three bot members with their own nodes, your seat pays from a demo wallet; settled 5 seconds after Pay"],
+    ],
+  },
+  {
     date: "15 Des 2026, 04:30", tag: ["Situs", "Site", "brass"],
     id: "Coba, verifikasi, survei, buat arisan", en: "Try it, verify, survey, start a circle",
     points: [

@@ -60,7 +60,7 @@ export function verifyAttestation(a: Attestation): boolean {
   return verify(null, Buffer.from(attestationMessage(a)), pub, Buffer.from(a.signature, "hex"));
 }
 
-async function rpc<T>(url: string, method: string, params: unknown): Promise<T> {
+export async function rpc<T>(url: string, method: string, params: unknown): Promise<T> {
   const res = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },

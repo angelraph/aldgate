@@ -1,4 +1,4 @@
-// Circle and round logic for the coordinator.
+﻿// Circle and round logic for the coordinator.
 //
 // The coordinator never touches money. Its jobs are:
 //   - keep the member list and the round schedule,
@@ -42,6 +42,7 @@ import { bids, circles, contributions, fees, guarantees, members, rounds, spends
 import { Vault, newId, newInviteCode, newToken, normalisePhone } from "./crypto.js";
 import { appendEvent, listEvents, verifyChain } from "./ledger.js";
 import type { Attestation, Attestor, FeeNode, HubWitness } from "./witness.js";
+import type { LiquidityProvider } from "./liquidity.js";
 
 export class AppError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -83,6 +84,8 @@ export interface ServiceOptions {
   attestor?: Attestor;
   /** Aldgate's own node, invoicing the platform fee. */
   feeNode?: FeeNode;
+  /** Hub-side liquidity: opens inbound for recipients who cannot receive the pot. */
+  liquidity?: LiquidityProvider;
 }
 
 export interface Actor {
@@ -437,7 +440,39 @@ export class Service {
         ...(payerMode ? {} : { paymentHashes: minted.map((x) => ({ memberId: x.m.id, paymentHash: x.paymentHash })) }),
       }, opensAt);
     });
+    await this.ensureInbound(round.id).catch(() => {});
     this.notify(circle.id, "changed");
+  }
+
+  /**
+   * Just-in-time inbound. If the hub cannot push the whole pot to the
+   * recipient, the hub opens a channel to them sized to the pot plus 10%.
+   * Logged once per round attempt (inbound_opening, then inbound_ready).
+   */
+  async ensureInbound(roundId: string) {
+    const lp = this.opts.liquidity;
+    if (!lp) return;
+    const [round] = await this.db.select().from(rounds).where(eq(rounds.id, roundId));
+    if (!round || !["invoicing", "collecting"].includes(round.status)) return;
+    const [recipient] = await this.db.select().from(members).where(eq(members.id, round.recipientId));
+    if (!recipient) return;
+    const rows = await this.db.select().from(contributions).where(eq(contributions.roundId, round.id));
+    const pot = rows.reduce((s, c) => s + c.amountBase, 0n);
+    const events = await listEvents(this.db, round.circleId);
+    const mine = (type: string) => events.some((e) => e.type === type && (e.payload as { round?: number; attempt?: number }).round === round.number && (e.payload as { attempt?: number }).attempt === round.attempt);
+    const state = await lp.inbound(recipient.nodePubkey);
+    if (state.readyBase >= pot) {
+      if (mine("inbound_opening") && !mine("inbound_ready")) {
+        await this.db.transaction((tx) => appendEvent(tx, round.circleId, "inbound_ready", { round: round.number, attempt: round.attempt, recipientId: recipient.id, inboundBase: state.readyBase }, this.now()));
+        this.notify(round.circleId, "changed");
+      }
+      return;
+    }
+    if (state.opening || mine("inbound_opening")) return;
+    const amountBase = pot + pot / 10n;
+    const { channel, fundedBase } = await lp.open(recipient.nodePubkey, amountBase);
+    await this.db.transaction((tx) => appendEvent(tx, round.circleId, "inbound_opening", { round: round.number, attempt: round.attempt, recipientId: recipient.id, potBase: pot, amountBase, fundedBase, channel, hadBase: state.readyBase }, this.now()));
+    this.notify(round.circleId, "changed");
   }
 
   /** Payer mode: the payer's node commits to its own payment hash. */
@@ -926,6 +961,7 @@ export class Service {
     const now = this.now().getTime();
     const open = await this.db.select().from(rounds).where(inArray(rounds.status, ["invoicing", "collecting", "ready"]));
     for (const r of open) {
+      if (r.status !== "ready") await this.ensureInbound(r.id).catch(() => {});
       if (r.status === "collecting") await this.reconcile(r.id);
       const [cur] = await this.db.select().from(rounds).where(eq(rounds.id, r.id));
       if (!cur || !cur.closesAt) continue;

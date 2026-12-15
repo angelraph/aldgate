@@ -1,4 +1,4 @@
-// Protocol upgrades: payer-held keys, hub witness, jaminan bergulir,
+﻿// Protocol upgrades: payer-held keys, hub witness, jaminan bergulir,
 // arisan lelang, platform fee, Rapor and the evidence export.
 
 import { describe, expect, it, beforeAll, beforeEach } from "vitest";
@@ -9,6 +9,7 @@ import { Vault } from "../src/crypto.js";
 import { Service, type Actor, type InvoiceInspector, type ParsedInvoice } from "../src/service.js";
 import { Attestor, verifyAttestation, type FeeNode, type HubWitness } from "../src/witness.js";
 import { verifyChain } from "../src/ledger.js";
+import type { LiquidityProvider } from "../src/liquidity.js";
 
 const hex32 = () => "0x" + randomBytes(32).toString("hex");
 const pubkey = () => "02" + randomBytes(32).toString("hex");
@@ -59,6 +60,24 @@ class FakeFeeNode implements FeeNode {
   async cancel(h: string) { this.invoices.set(h, "Cancelled"); }
 }
 
+/** Hub liquidity: how much the hub can push to each node, plus channels it opened. */
+class FakeLiquidity implements LiquidityProvider {
+  ready = new Map<string, bigint>();
+  opening = new Set<string>();
+  opened: { pubkey: string; amountBase: bigint }[] = [];
+  async inbound(pk: string) { return { readyBase: this.ready.get(pk) ?? 0n, opening: this.opening.has(pk) }; }
+  async open(pk: string, amountBase: bigint) {
+    this.opened.push({ pubkey: pk, amountBase });
+    this.opening.add(pk);
+    return { channel: "0xtemp" + this.opened.length, fundedBase: amountBase };
+  }
+  confirm(pk: string) {
+    const o = this.opened.filter((x) => x.pubkey === pk).at(-1)!;
+    this.opening.delete(pk);
+    this.ready.set(pk, (this.ready.get(pk) ?? 0n) + o.amountBase);
+  }
+}
+
 interface Opts {
   size?: number;
   orderMode?: "fixed" | "kocok" | "lelang";
@@ -66,6 +85,7 @@ interface Opts {
   guarantee?: boolean;
   hub?: FakeHub;
   feeNode?: FakeFeeNode;
+  liquidity?: FakeLiquidity;
 }
 
 async function setup(o: Opts = {}) {
@@ -79,6 +99,7 @@ async function setup(o: Opts = {}) {
     witness: o.hub,
     attestor: o.hub ? new Attestor("attestor-secret-0123") : undefined,
     feeNode: o.feeNode,
+    liquidity: o.liquidity,
   });
   const keys: Record<string, string> = {};
   const t = { displayName: "Bu Sari", phone: "0813-2222-0001", nodePubkey: pubkey(), joinNonce: hex32() };
@@ -471,5 +492,40 @@ describe("evidence and rapor", () => {
     expect(r.onTime).toBe(2);
     expect(r.potsReceived).toBe(1);
     expect(r.history[0]!.ledgerOk).toBe(true);
+  });
+});
+
+
+describe("just-in-time inbound", () => {
+  it("opens one hub channel when the recipient cannot receive the pot, then logs it ready", async () => {
+    const liquidity = new FakeLiquidity();
+    const s = await setup({ size: 3, keyMode: "coordinator", liquidity });
+    await s.svc.startCircle(s.treasurer);
+    const rec = (await s.svc.currentRound(s.circleId))!.recipientId;
+    const pk = (await s.svc.circleView(s.circleId)).members.find((m) => m.id === rec)!.nodePubkey;
+    const mine = () => liquidity.opened.filter((o) => o.pubkey === pk);
+    await s.svc.openRound(s.treasurer);
+    expect(mine()).toHaveLength(1);
+    const share = BigInt((await s.svc.circleView(s.circleId)).shareBase);
+    expect(mine()[0]!.amountBase).toBe(share * 2n + (share * 2n) / 10n);
+    // Sweeping again while it opens does not open a second channel.
+    await s.svc.sweep();
+    expect(mine()).toHaveLength(1);
+    liquidity.confirm(pk);
+    await s.svc.sweep();
+    const types = (await s.svc.ledger(s.circleId)).events.map((e) => e.type);
+    expect(types).toContain("inbound_opening");
+    expect(types).toContain("inbound_ready");
+  });
+
+  it("does nothing when the recipient already has room", async () => {
+    const liquidity = new FakeLiquidity();
+    const s = await setup({ size: 3, keyMode: "coordinator", liquidity });
+    await s.svc.startCircle(s.treasurer);
+    const rec = (await s.svc.currentRound(s.circleId))!.recipientId;
+    const pk = (await s.svc.circleView(s.circleId)).members.find((m) => m.id === rec)!.nodePubkey;
+    liquidity.ready.set(pk, 10n ** 12n);
+    await s.svc.openRound(s.treasurer);
+    expect(liquidity.opened).toHaveLength(0);
   });
 });

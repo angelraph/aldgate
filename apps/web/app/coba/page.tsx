@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NextPage, PageHero, Section } from "@/components/Page";
 import { TryRoom } from "./TryRoom";
+import { LiveRoom } from "./LiveRoom";
 
 export const metadata: Metadata = { title: "Coba 2 menit", description: "Ikut satu putaran arisan Aldgate bersama empat anggota bot. Lihat pot lunas bersama, atau kembali bersama saat ada yang menghilang." };
 
@@ -15,7 +16,10 @@ export default function Page() {
         leadEn="You are one of five members. Pay your share and watch the pot fill. Run it again with one member who never pays, and watch your money come back."
       />
       <Section>
-        <TryRoom />
+        <div className="space-y-8">
+          <LiveRoom />
+          <TryRoom />
+        </div>
       </Section>
       <NextPage href="/cara-kerja" id="Cara kerjanya" en="How it works" />
     </>
