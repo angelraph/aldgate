@@ -5,7 +5,9 @@
 //    paid out, refunded, reminders) and opens the circle when tapped.
 // Money never goes through here. API calls are never cached.
 
-const VERSION = "aldgate-v1";
+const VERSION = "aldgate-v2";
+const PREFS = "aldgate-prefs";
+const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 const SHELL = ["/offline", "/pwa/icon-192.png", "/pwa/badge-96.png"];
 
 self.addEventListener("install", (e) => {
@@ -15,7 +17,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== PREFS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -42,7 +44,9 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Build assets are content hashed, so a cached copy is always right.
+  // Build assets are content hashed in production, so a cached copy is always
+  // right. In local development the names do not change, so never cache there.
+  if (LOCAL) return;
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa/") || url.pathname.startsWith("/brand/")) {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
@@ -59,18 +63,23 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let n = {};
   try { n = e.data ? e.data.json() : {}; } catch { n = {}; }
-  const en = (self.navigator.language || "id").toLowerCase().startsWith("en");
-  const pick = (t, d) => (t && typeof t === "object" ? (en ? t.en : t.id) : t) || d;
-  e.waitUntil(
-    self.registration.showNotification(pick(n.title, "Aldgate"), {
+  // The language the member picked on the site, else the browser's.
+  const lang = caches.open(PREFS)
+    .then((c) => c.match("/__lang"))
+    .then((r) => (r ? r.text() : null))
+    .catch(() => null)
+    .then((l) => l || (/^(id|ms)\b/i.test(self.navigator.language || "") ? "id" : "en"));
+  e.waitUntil(lang.then((l) => {
+    const pick = (t, d) => (t && typeof t === "object" ? (l === "en" ? t.en : t.id) : t) || d;
+    return self.registration.showNotification(pick(n.title, "Aldgate"), {
       body: pick(n.body, ""),
       icon: "/pwa/icon-192.png",
       badge: "/pwa/badge-96.png",
       tag: n.tag || "aldgate",
       renotify: true,
       data: { url: n.url || "/saya" },
-    }),
-  );
+    });
+  }));
 });
 
 self.addEventListener("notificationclick", (e) => {

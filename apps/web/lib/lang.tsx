@@ -12,15 +12,29 @@ const LangCtx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("id");
   useEffect(() => {
+    // A saved choice wins. Otherwise follow the browser: Indonesian browsers
+    // get Bahasa, everyone else gets English.
     const saved = localStorage.getItem("aldgate-lang");
-    if (saved === "en" || saved === "id") setLangState(saved);
+    const pick: Lang = saved === "en" || saved === "id"
+      ? saved
+      : (navigator.languages ?? [navigator.language]).some((l) => /^(id|ms)\b/i.test(l)) ? "id" : "en";
+    setLangState(pick);
+    document.documentElement.lang = pick;
+    tellWorker(pick);
   }, []);
   const setLang = (l: Lang) => {
     setLangState(l);
     localStorage.setItem("aldgate-lang", l);
     document.documentElement.lang = l;
+    tellWorker(l);
   };
   return <LangCtx.Provider value={{ lang, setLang }}>{children}</LangCtx.Provider>;
+}
+
+/** Phone alerts are shown by the service worker, which cannot read localStorage. */
+function tellWorker(l: Lang) {
+  if (!("caches" in window)) return;
+  caches.open("aldgate-prefs").then((c) => c.put("/__lang", new Response(l))).catch(() => undefined);
 }
 
 export const useLang = () => useContext(LangCtx);
