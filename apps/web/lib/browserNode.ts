@@ -58,11 +58,30 @@ export function sdkNow(): Sdk | null {
 }
 
 /** Start (or unlock) this browser's node. Safe to call twice. */
-export async function startNode(opts: { password?: string; usePassword: boolean; lang?: string }): Promise<NodeInfo> {
-  if (node && state.phase === "running" && state.info) return state.info;
-  const m = await loadSdk();
+let starting: Promise<NodeInfo> | null = null;
+
+export function startNode(opts: { password?: string; usePassword: boolean; lang?: string }): Promise<NodeInfo> {
+  if (node && state.phase === "running" && state.info) return Promise.resolve(state.info);
+  // One start at a time; a second tap waits for the first.
+  starting ??= withTimeout(startOnce(opts), 90_000, opts.lang === "en"
+    ? "The node did not start. Close other Aldgate tabs, reload this page, and try again."
+    : "Node tidak menyala. Tutup tab Aldgate lain, muat ulang halaman ini, lalu coba lagi.")
+    .catch((e) => { set({ phase: "idle", error: (e as Error).message }); throw e; })
+    .finally(() => { starting = null; });
+  return starting;
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(message)), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+async function startOnce(opts: { password?: string; usePassword: boolean; lang?: string }): Promise<NodeInfo> {
   set({ phase: "starting", error: "" });
-  try {
+  const m = await loadSdk();
+  {
     let credential;
     if (opts.usePassword) {
       if (!opts.password || opts.password.length < 8) throw new Error(opts.lang === "en" ? "Use at least 8 characters." : "Pakai minimal 8 karakter.");
@@ -79,9 +98,6 @@ export async function startNode(opts: { password?: string; usePassword: boolean;
     saveNodeKey(info.pubkey);
     set({ phase: "running", info });
     return info;
-  } catch (e) {
-    set({ phase: "idle", error: (e as Error).message });
-    throw e;
   }
 }
 

@@ -13,7 +13,7 @@
 // sees, settle with the released preimages, cancel when told, and handle the
 // guarantees made out to it (cancel to refund, or settle a forfeit).
 
-import { cancelHold, createHoldInvoice, settleHold, type HoldCapableClient, type InvoiceStatus, type PayCapableClient, type PaymentStatus } from "./hold.ts";
+import { cancelHold, createHoldInvoice, settleHold, type HoldCapableClient, type HopHint, type InvoiceStatus, type PayCapableClient, type PaymentStatus } from "./hold.ts";
 import type { FiberScript } from "./rusd.ts";
 import { bytesToHex, hexToBytes, newPreimage, type Hex32 } from "./hash.ts";
 
@@ -174,6 +174,14 @@ export class CoordinatorApi {
   }
   guaranteePayerStatus(id: string, status: PaymentStatus) {
     return this.call("POST", `/guarantees/${id}/payer-status`, { status });
+  }
+  /** The hub's channel to the invoice's payee, so a brand new member is reachable at once. */
+  async routeHints(invoice: string): Promise<HopHint[]> {
+    try {
+      return (await this.call<{ hints: HopHint[] }>("POST", "/route/hints", { invoice })).hints;
+    } catch {
+      return [];
+    }
   }
   commitBid(commitment: string) {
     return this.call("POST", "/bids/commit", { commitment });
@@ -361,7 +369,7 @@ export class MemberAgent {
     if (!["invoiced", "failed"].includes(c.status) || this.paying.has(c.id)) return null;
     this.paying.add(c.id);
     try {
-      const sent = await node.sendPayment({ invoice: c.invoice });
+      const sent = await this.send(c.invoice);
       await api.payerStatus(c.id, sent.status, sent.failed_error);
       this.lastReported.set(`p:${c.id}`, sent.status);
       this.log("share sent", { paymentHash: sent.payment_hash, status: sent.status });
@@ -395,7 +403,7 @@ export class MemberAgent {
     if (fee.status !== "invoiced" || this.paying.has(`f:${fee.id}`) || this.lastReported.has(`f:${fee.id}`)) return;
     this.paying.add(`f:${fee.id}`);
     try {
-      const sent = await this.opts.node.sendPayment({ invoice: fee.invoice });
+      const sent = await this.send(fee.invoice);
       this.lastReported.set(`f:${fee.id}`, sent.status);
       this.log("fee sent", { paymentHash: fee.paymentHash, status: sent.status });
     } catch (e) {
@@ -405,13 +413,19 @@ export class MemberAgent {
     }
   }
 
+  /** Pay an invoice, with the hub's hint for the last hop so new members are reachable. */
+  private async send(invoice: string) {
+    const hints = await this.opts.api.routeHints(invoice);
+    return this.opts.node.sendPayment({ invoice, ...(hints.length ? { hop_hints: hints } : {}) });
+  }
+
   /** Lock any jaminan this member owes. */
   async payGuarantees() {
     for (const g of await this.opts.api.myGuarantees()) {
       if (!g.invoice || this.paying.has(`g:${g.id}`) || this.lastReported.get(`gp:${g.id}`) === "Inflight") continue;
       this.paying.add(`g:${g.id}`);
       try {
-        const sent = await this.opts.node.sendPayment({ invoice: g.invoice });
+        const sent = await this.send(g.invoice);
         await this.opts.api.guaranteePayerStatus(g.id, sent.status);
         this.lastReported.set(`gp:${g.id}`, sent.status);
         this.log("guarantee sent", { round: g.round, paymentHash: g.paymentHash, status: sent.status });

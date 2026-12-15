@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { L, useLang } from "@/lib/lang";
-import { WALLET_ID, loadSdk, startNode, useBrowserNode } from "@/lib/browserNode";
+import { startNode, useBrowserNode } from "@/lib/browserNode";
 
 export function NodeGate({ compact = false }: { compact?: boolean }) {
   const { lang } = useLang();
@@ -18,19 +18,12 @@ export function NodeGate({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!window.crossOriginIsolated) { setSupport({ passkey: false, configured: false, isolated: false }); return; }
-    // Show the card at once; the passkey check can be slow or never answer in
-    // some browsers, so it only refines the default after the fact.
-    const pw = localStorage.getItem("aldgate:wallet-mode") === "password";
-    setUsePassword(pw);
-    setSupport({ passkey: true, configured: false, isolated: true });
-    const timeout = new Promise<null>((r) => setTimeout(() => r(null), 3000));
-    loadSdk().then(async (m) => {
-      const s = await Promise.race([m.PasskeyCredentialProvider.getSupportStatus(), timeout]);
-      if (!s) return;
-      const configured = new m.PasskeyCredentialProvider(WALLET_ID).isConfigured();
-      setUsePassword(pw || !s.supported);
-      setSupport({ passkey: s.supported, configured, isolated: true });
-    }).catch(() => setUsePassword(true));
+    // Decide from the browser alone. The Fiber SDK is a 16 MB file (WASM
+    // inlined); it loads only when the member presses start, never on page open.
+    const mode = localStorage.getItem("aldgate:wallet-mode");
+    const passkey = typeof window.PublicKeyCredential === "function" && window.isSecureContext && !/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname);
+    setUsePassword(mode === "password" || !passkey);
+    setSupport({ passkey, configured: mode === "passkey" && !!localStorage.getItem("aldgate:node"), isolated: true });
   }, []);
 
   if (phase === "running" && info) {

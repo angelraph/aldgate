@@ -40,8 +40,16 @@ export interface HoldCapableClient {
   cancelInvoice(params: { payment_hash: string }): Promise<{ status: InvoiceStatus }>;
 }
 
+/** Tells the payer's router about a channel it has not heard of yet (the hub's channel to the payee). */
+export interface HopHint {
+  pubkey: string;
+  channel_outpoint: string;
+  fee_rate: string;
+  tlc_expiry_delta: string;
+}
+
 export interface PayCapableClient {
-  sendPayment(params: { invoice: string; max_fee_amount?: string; timeout?: string }): Promise<{
+  sendPayment(params: { invoice: string; max_fee_amount?: string; timeout?: string; hop_hints?: HopHint[] }): Promise<{
     payment_hash: string;
     status: PaymentStatus;
     failed_error?: string;

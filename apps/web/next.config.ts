@@ -8,6 +8,8 @@ const isolated = ["/coba", "/buat", "/gabung/:path*", "/l/:path*", "/saya", "/do
 const config: NextConfig = {
   transpilePackages: ["@aldgate/fiber"],
   poweredByHeader: false,
+  // Dev only: a second local origin gives a second browser wallet for tests.
+  allowedDevOrigins: ["127.0.0.1"],
   async headers() {
     return isolated.map((source) => ({
       source,

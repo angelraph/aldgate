@@ -71,7 +71,7 @@ ASSET=${MAINNET_ASSET:-ckb}
 PORT=8788
 HOST=127.0.0.1
 DATA_DIR=$APP/data-mainnet
-WEB_ORIGIN=https://aldgate-five.vercel.app,http://localhost:3000,http://localhost:3007
+WEB_ORIGIN=https://aldgate-five.vercel.app,http://localhost:3000,http://localhost:3007,http://127.0.0.1:3007
 PLATFORM_FEES=off
 JIT_INBOUND=off
 EOF

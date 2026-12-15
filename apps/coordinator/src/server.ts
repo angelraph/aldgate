@@ -29,6 +29,7 @@ import { Attestor, hubWitness, rpcFeeNode } from "./witness.js";
 import { hubLiquidity } from "./liquidity.js";
 import { registerDemoRoom, type DemoRoomOptions } from "./bots.js";
 import { registerTopup } from "./topup.js";
+import { registerRouteHints } from "./routehints.js";
 
 export function hubInspector(url: string): InvoiceInspector {
   return {
@@ -404,6 +405,7 @@ export async function buildServer(opts: {
     await close();
   });
   if (opts.demoRoom) registerDemoRoom(app, service, { ...opts.demoRoom, asset });
+  if (opts.hubRpcUrl) registerRouteHints(app, opts.hubRpcUrl);
   if (opts.hubRpcUrl && network().chain === "testnet" && opts.topup !== false) registerTopup(app, opts.hubRpcUrl, opts.dataDir);
   return { app, service };
 }
