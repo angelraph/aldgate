@@ -1,0 +1,19 @@
+# A free Hugging Face Space sleeps after 48 hours without visitors.
+# Visit the Aldgate API every 4 hours so it stays up for judges.
+# Set the repository variable ALDGATE_API_URL to the Space URL.
+name: keep-awake
+on:
+  schedule:
+    - cron: "17 */4 * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.ALDGATE_API_URL != '' }}
+    steps:
+      - run: |
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS -m 30 "${{ vars.ALDGATE_API_URL }}/health"; then exit 0; fi
+            sleep 30
+          done
+          echo "API did not answer"; exit 1

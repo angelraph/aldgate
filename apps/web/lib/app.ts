@@ -58,13 +58,16 @@ export class ApiError extends Error {
 
 export async function api<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
   if (!API) throw new ApiError(0, "offline", "Server Aldgate belum terhubung ke situs ini. / The Aldgate server is not connected yet.");
+  const waking = "Server Aldgate sedang bangun, coba lagi dalam satu menit. / The Aldgate server is waking up, try again in a minute.";
   const r = await fetch(API + path, {
     method,
     headers: { ...(body ? { "content-type": "application/json" } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
-  });
-  const j = await r.json().catch(() => ({}));
+  }).catch(() => { throw new ApiError(0, "offline", waking); });
+  const j = await r.json().catch(() => null);
+  // A sleeping or rebuilding host answers with an HTML page, not our JSON.
+  if (j === null) throw new ApiError(r.status, "offline", waking);
   if (!r.ok) throw new ApiError(r.status, j.error ?? "error", j.message ?? `HTTP ${r.status}`);
   return j as T;
 }
