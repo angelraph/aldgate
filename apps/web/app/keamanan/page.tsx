@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { L } from "@/lib/lang";
 import { H2, NextPage, PageHero, Pill, Section } from "@/components/Page";
 
@@ -25,11 +25,11 @@ const RISKS: [string, string, string, string, Status][] = [
     "Setoran baru dihitung terkunci kalau node penyetor dan node penerima sama-sama melaporkannya. Satu pihak berbohong sendirian tidak cukup.",
     "A share only counts as locked when the payer's node and the recipient's node both report it. One side lying alone is not enough.", "live"],
   ["Pot dilepas sebelum semua setor", "The pot is released before everyone paid",
-    "Kunci pembuka dibuat dan disimpan di ponsel penyetor, dan baru dilepas saat node penerima dan hub sama-sama bersaksi bahwa semua terkunci. Sekalipun dilepas terlalu cepat, uangnya tetap hanya bisa ke penerima giliran.",
-    "Unlock keys are made and kept on payers' phones, released only when the recipient's node and the hub both attest that everything is locked. Even if released early, the money can still only reach that round's recipient.", "building"],
+    "Kunci pembuka dibuat dan disimpan oleh node penyetor sendiri. Server hanya melihat hash-nya. Kunci baru dilepas setelah hub menandatangani kesaksian Ed25519 bahwa semua setoran tertahan, dan node penyetor memeriksa tanda tangan itu sendiri. Sekalipun dilepas terlalu cepat, uangnya tetap hanya bisa ke penerima giliran.",
+    "Unlock keys are made and kept by each payer's own node. The server only sees hashes. A key is released only after the hub signs an Ed25519 attestation that every share is held, and the payer's node checks that signature itself. Even if released early, the money can still only reach that round's recipient.", "live"],
   ["Penerima awal berhenti setor", "An early recipient stops paying",
-    "Jaminan bergulir: setelah menerima, satu setoranmu tetap terkunci. Kalau kamu bolong, jaminan itu menutup pot putaran tersebut.",
-    "Rolling guarantee: after you receive, one share stays locked. If you skip a round, it covers that round's pot.", "building"],
+    "Jaminan bergulir: setelah menerima, satu setoranmu tetap terkunci. Kalau kamu bolong, jaminan itu menutup pot putaran tersebut. Sudah diuji di CKB testnet: satu anggota menghilang di putaran 2 dan jaminannya membayar pot.",
+    "Rolling guarantee: after you receive, one share stays locked. If you skip a round, it covers that round's pot. Tested on CKB testnet: a member vanished in round 2 and their guarantee paid the pot.", "live"],
   ["Penerima offline saat waktunya melunasi", "The recipient is offline at settle time",
     "LSP Aldgate sendiri (Fiber v0.11) menampung pembayaran selama ponsel tidur. Kalau tetap tidak muncul, tagihan kedaluwarsa dan Fiber mengembalikan uang ke setiap penyetor.",
     "Aldgate's own LSP (Fiber v0.11) buffers payments while the phone sleeps. If they never show up, the invoices expire and Fiber returns every payer's money.", "building"],
@@ -47,8 +47,11 @@ const LIVE: [string, string, Status][] = [
   ["Pemeriksaan tagihan lewat hub, konfirmasi dua sisi, catatan berantai, kocok", "Invoice checks via the hub, two-sided confirmation, chained record, draw", "live"],
   ["Setoran dalam RUSD (stablecoin dolar di testnet)", "Shares in RUSD (testnet dollar stablecoin)", "building"],
   ["Node Fiber di peramban dengan passkey", "Fiber node in the browser with a passkey", "building"],
-  ["Kunci di ponsel penyetor dan kesaksian hub", "Payer-held keys and hub attestation", "building"],
-  ["Jaminan bergulir, arisan lelang, LSP sendiri", "Rolling guarantee, bidding arisan, own LSP", "building"],
+  ["Kunci di node penyetor dan kesaksian hub bertanda tangan", "Payer-held keys and signed hub attestation", "live"],
+  ["Jaminan bergulir di CKB testnet", "Rolling guarantee on CKB testnet", "live"],
+  ["Biaya platform Rp1.000 sebagai pembayaran Fiber sendiri, ikut batal bila putaran batal", "Rp1,000 platform fee as its own Fiber payment, refunded if the round is cancelled", "live"],
+  ["Arisan lelang dengan tawaran tertutup (lulus uji, belum dijalankan di testnet)", "Bidding arisan with sealed bids (tests pass, not yet run on testnet)", "building"],
+  ["LSP Aldgate sendiri untuk penerima yang offline", "Aldgate's own LSP for offline recipients", "building"],
   ["Isi saldo dan tarik ke rupiah (QRIS, bank)", "Top up and cash out in rupiah (QRIS, bank)", "mock"],
   ["Verifikasi nomor lewat SMS atau WhatsApp", "Phone verification by SMS or WhatsApp", "mock"],
   ["Badan hukum koperasi, penyelesaian sengketa", "Cooperative legal wrapper, dispute handling", "mock"],

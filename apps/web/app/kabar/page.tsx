@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { L } from "@/lib/lang";
 import { PageHero, Pill, Section } from "@/components/Page";
 
@@ -12,6 +12,18 @@ const ENTRIES: { date: string; tag: [string, string, "jade" | "brass" | "muted"]
       ["Ruang coba dengan empat anggota bot dan tombol 'ada yang menghilang'", "Try room with four bot members and a 'someone vanishes' switch"],
       ["Pemeriksa di peramban: rantai catatan, benih undian, dan setiap kocok, plus tombol curang", "In-browser checker: record chain, draw seed and every draw, plus a cheat button"],
       ["Survei tanpa nama dan perencana arisan dengan undangan WhatsApp", "Anonymous survey and a circle planner with a WhatsApp invite"],
+    ],
+  },
+  {
+    date: "15 Des 2026, 03:56", tag: ["Protokol", "Protocol", "jade"],
+    id: "Jaminan bergulir dan saksi hub, diuji di testnet", en: "Rolling guarantee and hub witness, run on testnet",
+    points: [
+      ["Kunci pembuka sekarang dibuat node penyetor; server hanya menyimpan hash", "Unlock keys are now made by the payer's node; the server keeps only hashes"],
+      ["Hub menandatangani kesaksian Ed25519 bahwa setiap setoran tertahan, sebelum ada kunci yang dilepas", "The hub signs an Ed25519 attestation that every share is held before any key is released"],
+      ["Di putaran 2 satu anggota menghilang; jaminannya membayar pot dan putaran tetap lunas", "In round 2 one member vanished; their guarantee paid the pot and the round still settled"],
+      ["Biaya Rp1.000 per putaran dibayar sebagai pembayaran Fiber terpisah; 5 lunas, 1 hangus", "A Rp1,000 per round fee paid as its own Fiber payment; 5 settled, 1 lapsed"],
+      ["Arisan lelang dengan tawaran tertutup selesai dan lulus uji", "Bidding arisan with sealed bids built and passing tests"],
+      ["Endpoint bukti dan rapor anggota, serta lingkaran baru di halaman verifikasi", "Evidence and member report endpoints, plus a new circle on the verify page"],
     ],
   },
   {
@@ -78,7 +90,7 @@ export default function Page() {
               <div className="mt-2 md:mt-0"><Pill tone={e.tag[2]}><L id={e.tag[0]} en={e.tag[1]} /></Pill></div>
               <h2 className="mt-3 text-2xl font-bold tracking-tight"><L id={e.id} en={e.en} /></h2>
               <ul className="mt-4 space-y-2 text-muted">
-                {e.points.map(([a, b]) => <li key={a} className="flex gap-3"><span className="text-jade">·</span><L id={a} en={b} /></li>)}
+                {e.points.map(([a, b]) => <li key={a} className="flex gap-3"><span className="text-jade">Â·</span><L id={a} en={b} /></li>)}
               </ul>
             </li>
           ))}

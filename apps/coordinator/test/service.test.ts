@@ -36,6 +36,7 @@ async function setup(size = 4, orderMode: "fixed" | "kocok" = "fixed") {
     size,
     orderMode,
     windowSeconds: 3600,
+    keyMode: "coordinator",
     treasurer: t,
   });
   keys[created.memberId] = t.nodePubkey;
@@ -225,7 +226,7 @@ describe("circle lifecycle", () => {
       expect(res.ok).toBe(true);
     }
     // Round 2's entropy is round 1's payment hashes.
-    expect(view.rounds[1]!.drawEntropy).toEqual(view.rounds[0]!.contributions.map((c) => c.paymentHash.toLowerCase()).sort());
+    expect(view.rounds[1]!.drawEntropy).toEqual(view.rounds[0]!.contributions.map((c) => c.paymentHash!.toLowerCase()).sort());
     const ledger = await svc.ledger(circleId);
     expect(verifyChain(circleId, ledger.events).ok).toBe(true);
   });

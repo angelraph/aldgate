@@ -105,6 +105,57 @@ create table if not exists spends (
   created_at timestamptz not null default now()
 );
 
+alter table circles add column if not exists key_mode text not null default 'payer';
+alter table circles add column if not exists guarantee boolean not null default false;
+alter table circles add column if not exists fee_base bigint not null default 0;
+alter table circles add column if not exists bid_round integer;
+alter table circles add column if not exists bid_phase text;
+alter table rounds add column if not exists discount_base bigint not null default 0;
+alter table contributions alter column payment_hash drop not null;
+alter table contributions alter column preimage_enc drop not null;
+
+create table if not exists guarantees (
+  id text primary key,
+  circle_id text not null references circles(id),
+  member_id text not null references members(id),
+  round_number integer not null,
+  recipient_id text not null references members(id),
+  payment_hash text not null,
+  preimage_enc text not null,
+  invoice text,
+  amount_base bigint not null,
+  status text not null,
+  payer_status text,
+  receiver_status text,
+  expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists guarantees_hash on guarantees(payment_hash);
+create index if not exists guarantees_circle on guarantees(circle_id);
+
+create table if not exists fees (
+  id text primary key,
+  round_id text not null references rounds(id),
+  member_id text not null references members(id),
+  payment_hash text not null,
+  preimage_enc text not null,
+  invoice text not null,
+  amount_base bigint not null,
+  status text not null
+);
+create unique index if not exists fees_hash on fees(payment_hash);
+
+create table if not exists bids (
+  id text primary key,
+  circle_id text not null references circles(id),
+  round_number integer not null,
+  member_id text not null references members(id),
+  commitment text not null,
+  discount_base bigint,
+  status text not null
+);
+create unique index if not exists bids_round_member on bids(circle_id, round_number, member_id);
+
 create table if not exists surveys (
   id text primary key,
   answers jsonb not null,

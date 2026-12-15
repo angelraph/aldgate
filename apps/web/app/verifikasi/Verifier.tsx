@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { L } from "@/lib/lang";
 import { evidence } from "@/lib/evidence";
-import { checkChain, checkSeedAndDraws, type ChainRow, type DrawRow, type LedgerEvent } from "@/lib/verify";
+import { checkAttestations, checkChain, checkSeedAndDraws, type AttestationRow, type ChainRow, type DrawRow, type LedgerEvent } from "@/lib/verify";
 
 type Source = { circleId: string; events: LedgerEvent[] };
 const API = process.env.NEXT_PUBLIC_API_URL;
@@ -13,12 +13,16 @@ export function Verifier() {
     () => ({ circleId: (evidence as unknown as { circleId: string }).circleId, events: evidence.ledger.events as unknown as LedgerEvent[] }),
     [],
   );
+  const [base, setBase] = useState<Source>(recorded);
+  const [pick, setPick] = useState<"first" | "upgrades" | "live">("first");
   const [src, setSrc] = useState<Source>(recorded);
   const [tampered, setTampered] = useState(false);
   const [busy, setBusy] = useState(true);
   const [chain, setChain] = useState<{ ok: boolean; rows: ChainRow[]; firstBad?: number } | null>(null);
   const [draws, setDraws] = useState<{ commitment: string; seed?: string; seedOk: boolean | null; draws: DrawRow[] } | null>(null);
+  const [att, setAtt] = useState<{ rows: AttestationRow[]; ok: boolean | null; supported: boolean } | null>(null);
   const [circleInput, setCircleInput] = useState("");
+  const circleName = (src.events.find((e) => e.type === "circle_created")?.payload as { name?: string } | undefined)?.name ?? "Arisan";
   const [err, setErr] = useState("");
 
   const run = useCallback(async (s: Source) => {
@@ -30,10 +34,11 @@ export function Verifier() {
         names.set(p.memberId, p.displayName);
       }
       const t0 = performance.now();
-      const [c, d] = await Promise.all([checkChain(s.circleId, s.events), checkSeedAndDraws(s.events, names)]);
+      const [c, d, a] = await Promise.all([checkChain(s.circleId, s.events), checkSeedAndDraws(s.events, names), checkAttestations(s.events)]);
       await new Promise((r) => setTimeout(r, Math.max(0, 450 - (performance.now() - t0))));
       setChain(c);
       setDraws(d);
+      setAtt(a);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -47,15 +52,28 @@ export function Verifier() {
 
   const tamper = () => {
     // Shave 1 CKB off one settled pot, the way a dishonest server would.
-    const events = recorded.events.map((e) => ({ ...e, payload: { ...e.payload } }));
+    const events = base.events.map((e) => ({ ...e, payload: { ...e.payload } }));
     const target = events.find((e) => e.type === "round_settled");
     if (target) target.payload.potBase = String(BigInt(String(target.payload.potBase ?? "0")) - 100000000n);
     setTampered(true);
-    setSrc({ ...recorded, events });
+    setSrc({ ...base, events });
   };
   const reset = () => {
     setTampered(false);
-    setSrc(recorded);
+    setSrc(base);
+  };
+  const choose = async (p: "first" | "upgrades") => {
+    setErr("");
+    setTampered(false);
+    setPick(p);
+    let s = recorded;
+    if (p === "upgrades") {
+      // Loaded only when asked for, so the page stays light.
+      const m = (await import("@/data/evidence-upgrades-ckb.json")).default as unknown as { circle: { id: string }; ledger: { events: LedgerEvent[] } };
+      s = { circleId: m.circle.id, events: m.ledger.events };
+    }
+    setBase(s);
+    setSrc(s);
   };
   const loadLive = async () => {
     setErr("");
@@ -67,6 +85,8 @@ export function Verifier() {
       if (!r.ok) throw new Error(String(r.status));
       const j = (await r.json()) as { events: LedgerEvent[] };
       setTampered(false);
+      setPick("live");
+      setBase({ circleId: id, events: j.events });
       setSrc({ circleId: id, events: j.events });
     } catch (e) {
       setErr(`Gagal memuat / Could not load (${(e as Error).message})`);
@@ -75,11 +95,22 @@ export function Verifier() {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Recorded circles">
+        {([
+          ["first", "Putaran pertama: batal, ulang, lunas", "First run: cancel, retry, settle"],
+          ["upgrades", "Jaminan bergulir dan saksi hub", "Rolling guarantee and hub witness"],
+        ] as const).map(([k, id, en]) => (
+          <button key={k} role="tab" aria-selected={pick === k} disabled={busy} onClick={() => choose(k)}
+            className={`rounded-full border px-4 py-2 text-sm transition-colors ${pick === k ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>
+            <L id={id} en={en} />
+          </button>
+        ))}
+      </div>
       <div className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="eyebrow text-muted"><L id="Sedang diperiksa" en="Now checking" /></p>
           <p className="mt-1 truncate font-semibold">
-            Arisan Demo RT 05 · <span className="hash">{src.circleId}</span>{" "}
+            {circleName} · <span className="hash">{src.circleId}</span>{" "}
             {tampered && <span className="ml-1 rounded-full bg-[#f8dcdc] px-2 py-0.5 text-xs text-signal"><L id="sudah diubah" en="tampered" /></span>}
           </p>
         </div>
@@ -93,7 +124,7 @@ export function Verifier() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className={`grid gap-4 md:grid-cols-2 ${att && att.rows.length ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
         <Verdict busy={busy} ok={chain?.ok}
           titleId="Rantai catatan" titleEn="Record chain"
           okId={`${chain?.rows.length ?? 0} kejadian, semua hash cocok`} okEn={`${chain?.rows.length ?? 0} events, every hash matches`}
@@ -106,6 +137,12 @@ export function Verifier() {
           titleId="Kocok setiap putaran" titleEn="Every round's draw"
           okId={`${draws?.draws.length ?? 0} undian diulang, pemenang sama`} okEn={`${draws?.draws.length ?? 0} draws rerun, same winners`}
           badId="Ada undian yang tidak cocok" badEn="A draw does not match" />
+        {att && att.rows.length > 0 && (
+          <Verdict busy={busy} ok={att.ok ?? undefined}
+            titleId="Saksi hub" titleEn="Hub witness"
+            okId={`${att.rows.length} tanda tangan Ed25519 sah, setiap setoran ditahan hub`} okEn={`${att.rows.length} Ed25519 signatures valid, every share held at the hub`}
+            badId={att.supported ? "Ada tanda tangan saksi yang tidak sah" : "Peramban ini belum bisa memeriksa Ed25519"} badEn={att.supported ? "A witness signature is not valid" : "This browser cannot check Ed25519 yet"} />
+        )}
       </div>
       {tampered && chain && !chain.ok && !busy && (
         <p className="rounded-2xl bg-[#fdeeee] p-4 text-sm text-signal">

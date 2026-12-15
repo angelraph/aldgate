@@ -13,7 +13,17 @@ export const circles = pgTable("circles", {
   // Rupiah the treasurer typed in, kept for display.
   shareIdr: bigint("share_idr", { mode: "bigint" }).notNull(),
   size: integer("size").notNull(),
-  orderMode: text("order_mode", { enum: ["fixed", "kocok"] }).notNull(),
+  orderMode: text("order_mode", { enum: ["fixed", "kocok", "lelang"] }).notNull(),
+  // "payer": each payer's own node makes and keeps its preimage (default).
+  // "coordinator": the coordinator mints them (the original spike).
+  keyMode: text("key_mode", { enum: ["payer", "coordinator"] }).notNull().default("payer"),
+  // Jaminan bergulir: members who already got the pot keep one share locked ahead.
+  guarantee: boolean("guarantee").notNull().default(false),
+  // Platform fee per payer per round, paid as its own hold to the Aldgate node.
+  feeBase: bigint("fee_base", { mode: "bigint" }).notNull().default(0n),
+  // Arisan lelang: which round is being bid for, and the phase.
+  bidRound: integer("bid_round"),
+  bidPhase: text("bid_phase", { enum: ["commit", "reveal"] }),
   windowSeconds: integer("window_seconds").notNull(),
   status: text("status", { enum: ["forming", "active", "completed", "dissolved"] }).notNull(),
   inviteCode: text("invite_code").notNull(),
@@ -63,6 +73,8 @@ export const rounds = pgTable("rounds", {
   drawDigest: text("draw_digest"),
   drawEntropy: jsonb("draw_entropy").$type<string[]>(),
   drawEligible: jsonb("draw_eligible").$type<string[]>(),
+  // Lelang: the winning bid, taken off every payer's share in equal parts.
+  discountBase: bigint("discount_base", { mode: "bigint" }).notNull().default(0n),
   settledAt: timestamp("settled_at", { withTimezone: true }),
 }, (t) => [uniqueIndex("rounds_circle_number").on(t.circleId, t.number, t.attempt)]);
 
@@ -70,12 +82,14 @@ export const contributions = pgTable("contributions", {
   id: text("id").primaryKey(),
   roundId: text("round_id").notNull().references(() => rounds.id),
   memberId: text("member_id").notNull().references(() => members.id),
-  paymentHash: text("payment_hash").notNull(),
-  preimageEnc: text("preimage_enc").notNull(),
+  // Null until the payer's node sends it (payer key mode).
+  paymentHash: text("payment_hash"),
+  // Null until revealed (payer key mode). Sealed at rest either way.
+  preimageEnc: text("preimage_enc"),
   invoice: text("invoice"),
   amountBase: bigint("amount_base", { mode: "bigint" }).notNull(),
   status: text("status", {
-    enum: ["awaiting_invoice", "invoiced", "paying", "locked", "settled", "refunded", "lapsed", "failed"],
+    enum: ["awaiting_hash", "awaiting_invoice", "invoiced", "paying", "locked", "covered", "settled", "refunded", "lapsed", "failed"],
   }).notNull(),
   // Both sides must agree before a share counts as locked.
   payerStatus: text("payer_status"),
@@ -86,6 +100,54 @@ export const contributions = pgTable("contributions", {
   uniqueIndex("contributions_hash").on(t.paymentHash),
   uniqueIndex("contributions_round_member").on(t.roundId, t.memberId),
 ]);
+
+// Jaminan bergulir. A member who has received the pot locks one share as a
+// hold to the recipient of the next round. If they skip that round, the hold
+// covers their share. Otherwise it is cancelled (refunded) once their next
+// guarantee is locked, or forfeited to that round's recipient if they stop
+// keeping one.
+export const guarantees = pgTable("guarantees", {
+  id: text("id").primaryKey(),
+  circleId: text("circle_id").notNull().references(() => circles.id),
+  memberId: text("member_id").notNull().references(() => members.id),
+  roundNumber: integer("round_number").notNull(),
+  recipientId: text("recipient_id").notNull().references(() => members.id),
+  paymentHash: text("payment_hash").notNull(),
+  preimageEnc: text("preimage_enc").notNull(),
+  invoice: text("invoice"),
+  amountBase: bigint("amount_base", { mode: "bigint" }).notNull(),
+  status: text("status", {
+    enum: ["awaiting_invoice", "invoiced", "paying", "locked", "used", "settled", "releasing", "released", "renewing", "forfeiting", "forfeited", "lapsed", "failed"],
+  }).notNull(),
+  payerStatus: text("payer_status"),
+  receiverStatus: text("receiver_status"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("guarantees_hash").on(t.paymentHash), index("guarantees_circle").on(t.circleId)]);
+
+// Platform fee holds, invoiced by the Aldgate node. Settled only when the
+// round settles, so Aldgate earns nothing from a round that failed.
+export const fees = pgTable("fees", {
+  id: text("id").primaryKey(),
+  roundId: text("round_id").notNull().references(() => rounds.id),
+  memberId: text("member_id").notNull().references(() => members.id),
+  paymentHash: text("payment_hash").notNull(),
+  preimageEnc: text("preimage_enc").notNull(),
+  invoice: text("invoice").notNull(),
+  amountBase: bigint("amount_base", { mode: "bigint" }).notNull(),
+  status: text("status", { enum: ["invoiced", "held", "settled", "refunded", "lapsed"] }).notNull(),
+}, (t) => [uniqueIndex("fees_hash").on(t.paymentHash)]);
+
+// Arisan lelang sealed bids: a sha256 commitment first, the amount later.
+export const bids = pgTable("bids", {
+  id: text("id").primaryKey(),
+  circleId: text("circle_id").notNull().references(() => circles.id),
+  roundNumber: integer("round_number").notNull(),
+  memberId: text("member_id").notNull().references(() => members.id),
+  commitment: text("commitment").notNull(),
+  discountBase: bigint("discount_base", { mode: "bigint" }),
+  status: text("status", { enum: ["committed", "revealed", "invalid"] }).notNull(),
+}, (t) => [uniqueIndex("bids_round_member").on(t.circleId, t.roundNumber, t.memberId)]);
 
 // Append-only, hash-chained ledger. Each event stores the hash of the previous
 // event in the same circle, so any edit or deletion breaks the chain and the

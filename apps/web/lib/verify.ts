@@ -130,3 +130,39 @@ export async function checkSeedAndDraws(events: LedgerEvent[], names: Map<string
   }
   return { commitment, seed, seedOk, draws };
 }
+
+export interface AttestationRow {
+  round: number;
+  attempt: number;
+  held: number;
+  ok: boolean;
+  attestor: string;
+}
+
+/**
+ * Check every hub attestation in the record: an Ed25519 signature, by the key
+ * the circle published at creation, over the payments the hub said it held.
+ * Same message format as apps/coordinator/src/witness.ts.
+ */
+export async function checkAttestations(events: LedgerEvent[]): Promise<{ rows: AttestationRow[]; ok: boolean | null; supported: boolean }> {
+  const published = (events.find((e) => e.type === "circle_created")?.payload as { attestor?: string } | undefined)?.attestor;
+  const list = events.filter((e) => e.type === "hub_attested").map((e) => e.payload as unknown as {
+    round: number; attempt: number; recipient: string; paymentHashes: string[]; at: string; attestor: string; signature: string;
+  });
+  if (list.length === 0) return { rows: [], ok: null, supported: true };
+  const rows: AttestationRow[] = [];
+  let supported = true;
+  for (const a of list) {
+    const msg = `aldgate-attest-v1|${a.round}|${a.attempt}|${a.recipient.toLowerCase()}|${[...a.paymentHashes].map((h) => h.toLowerCase()).sort().join(",")}|${a.at}`;
+    let ok = false;
+    try {
+      const key = await crypto.subtle.importKey("raw", hexToBytes(a.attestor) as BufferSource, { name: "Ed25519" }, false, ["verify"]);
+      ok = await crypto.subtle.verify("Ed25519", key, hexToBytes(a.signature) as BufferSource, new TextEncoder().encode(msg));
+    } catch {
+      supported = false;
+    }
+    if (published && a.attestor !== published) ok = false;
+    rows.push({ round: a.round, attempt: a.attempt, held: a.paymentHashes.length, ok, attestor: a.attestor });
+  }
+  return { rows, ok: supported ? rows.every((r) => r.ok) : null, supported };
+}
