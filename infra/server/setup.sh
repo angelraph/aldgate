@@ -41,7 +41,7 @@ fi
 
 # firewall: Oracle images reject everything but SSH by default
 for p in 80 443 8228 8238 8248 8258; do
-  iptables -C INPUT -p tcp --dport "$p" -j ACCEPT 2>/dev/null || iptables -I INPUT 5 -p tcp --dport "$p" -j ACCEPT
+  iptables -C INPUT -p tcp --dport "$p" -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport "$p" -j ACCEPT
 done
 netfilter-persistent save
 
