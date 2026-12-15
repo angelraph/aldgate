@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { L } from "@/lib/lang";
+import { RoomReplay } from "./RoomReplay";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -50,7 +51,16 @@ export function LiveRoom() {
   const [busy, setBusy] = useState(false);
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const [online, setOnline] = useState<boolean | null>(API ? null : false);
   useEffect(() => () => { if (poll.current) clearInterval(poll.current); }, []);
+  // The server may be off (it is not always running); fall back to the recording.
+  useEffect(() => {
+    if (!API) return;
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 4000);
+    fetch(`${API}/health`, { signal: ctl.signal, cache: "no-store" }).then((r) => setOnline(r.ok)).catch(() => setOnline(false)).finally(() => clearTimeout(t));
+    return () => ctl.abort();
+  }, []);
 
   const follow = (id: string) => {
     if (poll.current) clearInterval(poll.current);
@@ -87,7 +97,8 @@ export function LiveRoom() {
     setBusy(false);
   };
 
-  if (!API) return null;
+  if (!API || online === false) return <RoomReplay />;
+  if (online === null) return null;
 
   const r1 = room?.circle.rounds.find((x) => x.number === 1 && x.attempt === 1);
   const name = (id: string) => room?.circle.members.find((m) => m.id === id)?.displayName ?? "?";
