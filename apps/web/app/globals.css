@@ -9,7 +9,10 @@
   --color-ink-3: #1b2822;
   --color-line-dark: #24332c;
   --color-jade: #0e7c66;
-  --color-jade-bright: #16a383;
+  --color-jade-bright: #12b886;
+  --color-jade-glow: #03ba89;
+  --color-forest: #04140c;
+  --color-forest-2: #0a2219;
   --color-jade-soft: #d7ebe4;
   --color-brass: #d9a441;
   --color-brass-soft: #f4e6c6;
@@ -37,6 +40,15 @@
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.45; transform: scale(0.8); }
   }
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-spin-slow: spin 40s linear infinite;
+  --animate-shimmer: shimmer 3.2s linear infinite;
+  --animate-blink: blink 1s steps(2) infinite;
+  @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+  @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+  @keyframes blink { 50% { opacity: 0 } }
+  @keyframes ray { 0% { opacity: 0; stroke-dashoffset: 60 } 30% { opacity: 1 } 100% { opacity: 0; stroke-dashoffset: -60 } }
+  @keyframes ping-soft { 0% { transform: scale(1); opacity: .7 } 100% { transform: scale(3.2); opacity: 0 } }
   @keyframes marquee {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
@@ -95,6 +107,47 @@
   .prose-al p, .prose-al li { color: var(--color-muted); line-height: 1.7; margin-top: 0.75rem; }
   .prose-al ul { list-style: disc; padding-left: 1.25rem; }
   .prose-al strong { color: var(--color-ink); }
+}
+
+/* Patterns. Kawung is the oldest Javanese batik motif: four ovals around a
+   point, a circle of equals. It sits behind the dark sections at low contrast. */
+@layer components {
+  .pat-dots { background-image: radial-gradient(currentColor 1px, transparent 1.2px); background-size: 22px 22px; }
+  .pat-diag { background-image: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 9px); }
+  .pat-grid { background-image: linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px); background-size: 56px 56px; }
+  .pat-kawung {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%2312b886' stroke-opacity='.16' stroke-width='1'%3E%3Cellipse cx='32' cy='16' rx='9' ry='15'/%3E%3Cellipse cx='32' cy='48' rx='9' ry='15'/%3E%3Cellipse cx='16' cy='32' rx='15' ry='9'/%3E%3Cellipse cx='48' cy='32' rx='15' ry='9'/%3E%3Ccircle cx='32' cy='32' r='2' fill='%23d9a441' fill-opacity='.35' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 64px 64px;
+  }
+  .fade-mask-b { mask-image: linear-gradient(to bottom, black 55%, transparent); }
+  .fade-mask-y { mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent); }
+  .fade-mask-x { mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent); }
+  .radial-fade { mask-image: radial-gradient(ellipse at center, black 30%, transparent 72%); }
+
+  .text-gold {
+    background: linear-gradient(100deg, #b07a1c, #f1c766 35%, #fff1c8 50%, #f1c766 65%, #b07a1c);
+    background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: var(--animate-shimmer);
+  }
+  .text-jadegrad { background: linear-gradient(180deg, #4fe0b5, #0e9b77); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* Stripe-style glow border that follows the pointer (set --mx --my in JS). */
+  .spot { position: relative; isolation: isolate; }
+  .spot::before {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; z-index: -1; padding: 1px;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(217,164,65,.9), rgba(18,184,134,.5) 35%, transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: 0; transition: opacity .3s;
+  }
+  .spot:hover::before { opacity: 1; }
+
+  .glass-dark { background: rgba(10, 34, 25, 0.62); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(14px); }
+  .hairline-glow { background: linear-gradient(90deg, transparent, rgba(18,184,134,.7), rgba(217,164,65,.7), transparent); height: 1px; }
+
+  /* Reveal on scroll (Reveal component toggles data-in). */
+  [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
+  [data-reveal][data-in="1"] { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

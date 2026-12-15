@@ -10,7 +10,7 @@ import "./globals.css";
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument-serif" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://aldgate.vercel.app"),
+  metadataBase: new URL("https://aldgate-five.vercel.app"),
   title: { default: "Aldgate · Arisan tanpa pegang uang", template: "%s · Aldgate" },
   description:
     "Arisan di Fiber Network: setiap setoran terkunci untuk penerima giliran, lunas bersama atau kembali bersama. Tidak ada bendahara yang memegang uang.",

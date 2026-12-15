@@ -1,0 +1,71 @@
+import type { Metadata } from "next";
+import { L } from "@/lib/lang";
+import { PageHero, Pill, Section } from "@/components/Page";
+
+export const metadata: Metadata = { title: "Kabar", description: "Catatan perubahan Aldgate, dari uji pertama di testnet sampai hari ini." };
+
+const ENTRIES: { date: string; tag: [string, string, "jade" | "brass" | "muted"]; id: string; en: string; points: [string, string][] }[] = [
+  {
+    date: "15 Des 2026, 03:00", tag: ["Situs", "Site", "brass"],
+    id: "Situs publik dan semua halaman", en: "Public site and every page",
+    points: [
+      ["Halaman utama dengan kalkulator, angka langsung, dan umpan pembayaran testnet", "Landing with calculator, live numbers and the testnet payment feed"],
+      ["Halaman cara kerja, bukti, keamanan, bandingkan, harga, FAQ, developer", "How it works, proof, security, compare, pricing, FAQ and developer pages"],
+      ["Pemeriksa catatan dan undian di peramban", "Record and draw checker in the browser"],
+    ],
+  },
+  {
+    date: "15 Des 2026, 01:56", tag: ["Protokol", "Protocol", "jade"],
+    id: "Satu arisan penuh di CKB testnet", en: "A complete arisan on CKB testnet",
+    points: [
+      ["Koordinator dengan pemeriksaan tagihan lewat hub dan konfirmasi dua sisi", "Coordinator with invoice checks via the hub and two-sided confirmation"],
+      ["Putaran kurang dibatalkan dan dikembalikan, lalu dicoba ulang", "A short round cancelled and refunded, then retried"],
+      ["Tiga putaran lunas ke tiga penerima, 44 kejadian tercatat berantai", "Three rounds settled to three recipients, 44 chained events"],
+    ],
+  },
+  {
+    date: "15 Des 2026, 01:47", tag: ["Protokol", "Protocol", "jade"],
+    id: "Uji dasar hold invoice", en: "Hold invoice base test",
+    points: [
+      ["Empat node fnn v0.10.1 dengan saluran sungguhan", "Four fnn v0.10.1 nodes with real channels"],
+      ["Tahan lalu lunasi, tahan lalu batalkan, dua tahanan bersamaan", "Hold then settle, hold then cancel, two holds at once"],
+    ],
+  },
+  {
+    date: "Berikutnya", tag: ["Rencana", "Planned", "muted"],
+    id: "Yang sedang dikerjakan", en: "In progress",
+    points: [
+      ["Setoran dalam RUSD", "Shares in RUSD"],
+      ["Kunci di ponsel penyetor dan kesaksian hub", "Payer-held keys and hub attestation"],
+      ["Jaminan bergulir dan arisan lelang", "Rolling guarantee and bidding arisan"],
+      ["Node di peramban dengan passkey, ruang uji untuk juri", "Browser node with passkey, judge test room"],
+    ],
+  },
+];
+
+export default function Page() {
+  return (
+    <>
+      <PageHero
+        eyebrowId="Kabar" eyebrowEn="Changelog"
+        titleId={<>Apa yang baru. <span className="text-muted">Dengan tanggalnya.</span></>}
+        titleEn={<>What's new. <span className="text-muted">With dates.</span></>}
+      />
+      <Section tone="white">
+        <ol className="relative space-y-14 border-l border-line pl-8 md:ml-40">
+          {ENTRIES.map((e) => (
+            <li key={e.id} className="relative">
+              <span className="absolute -left-[37px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-jade" />
+              <p className="font-mono text-sm text-muted md:absolute md:-left-48 md:top-0 md:w-36 md:text-right">{e.date}</p>
+              <div className="mt-2 md:mt-0"><Pill tone={e.tag[2]}><L id={e.tag[0]} en={e.tag[1]} /></Pill></div>
+              <h2 className="mt-3 text-2xl font-bold tracking-tight"><L id={e.id} en={e.en} /></h2>
+              <ul className="mt-4 space-y-2 text-muted">
+                {e.points.map(([a, b]) => <li key={a} className="flex gap-3"><span className="text-jade">·</span><L id={a} en={b} /></li>)}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </Section>
+    </>
+  );
+}

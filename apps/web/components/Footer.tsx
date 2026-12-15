@@ -37,10 +37,12 @@ const COLS = [
 
 export function Footer() {
   return (
-    <footer className="bg-ink text-white">
-      <div className="wrap grid gap-12 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+    <footer className="relative overflow-hidden bg-forest text-white">
+      <div className="hairline-glow" />
+      <div className="pat-kawung pointer-events-none absolute inset-0 opacity-40 fade-mask-b" />
+      <div className="wrap relative grid gap-12 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
-          <Wordmark className="text-white" />
+          <Wordmark light />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-dark">
             <L
               id="Arisan tanpa pegang uang. Setiap setoran terkunci untuk penerima giliran, dan lunas bersama atau kembali bersama."
@@ -66,7 +68,7 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div className="wrap flex flex-col gap-2 border-t border-line-dark py-6 text-xs text-muted-dark sm:flex-row sm:justify-between">
+      <div className="wrap relative flex flex-col gap-2 border-t border-white/10 py-6 text-xs text-muted-dark sm:flex-row sm:justify-between">
         <span>
           <L
             id="Prototipe hackathon di CKB testnet. Belum ada uang sungguhan."

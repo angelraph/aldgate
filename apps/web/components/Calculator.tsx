@@ -15,7 +15,7 @@ export function Calculator() {
   const treasurerHolds = share * members;
 
   return (
-    <div className="card overflow-hidden shadow-[0_30px_80px_-30px_rgba(11,20,16,0.35)]">
+    <div className="card overflow-hidden text-ink shadow-[0_40px_100px_-30px_rgba(3,186,137,0.45)]">
       <div className="bg-jade px-6 pb-5 pt-6 text-white">
         <p className="display text-2xl sm:text-3xl">
           <L id="Hitung arisanmu" en="Run your numbers" />
