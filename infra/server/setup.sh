@@ -125,14 +125,13 @@ User=$USER_NAME
 WorkingDirectory=$APP/apps/coordinator
 EnvironmentFile=/etc/aldgate-public.env
 EnvironmentFile=$ENV
-ExecStart=$APP/node_modules/.bin/tsx src/server.ts
+ExecStart=$APP/apps/coordinator/node_modules/.bin/tsx src/server.ts
 Restart=always
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 EOF
-[ -x "$APP/node_modules/.bin/tsx" ] || sed -i "s#ExecStart=.*tsx src/server.ts#ExecStart=/usr/bin/env corepack pnpm exec tsx src/server.ts#" /etc/systemd/system/aldgate-coordinator.service
 
 cat > /etc/caddy/Caddyfile <<EOF
 $HOST {
