@@ -1,0 +1,76 @@
+{
+  "normal": {
+    "circleId": "c_oGAq-lPDb3ENWg",
+    "phase": "settled",
+    "secondsAfterPay": 5,
+    "log": [
+      {
+        "at": "2026-12-15T07:16:24.068Z",
+        "text": "Putaran dibuka. Citra menerima pot putaran ini."
+      },
+      {
+        "at": "2026-12-15T07:16:28.107Z",
+        "text": "Kamu menekan Bayar. Setoranmu dikunci di Fiber."
+      },
+      {
+        "at": "2026-12-15T07:16:29.898Z",
+        "text": "Ani: key revealed"
+      },
+      {
+        "at": "2026-12-15T07:16:30.002Z",
+        "text": "Budi: key revealed"
+      },
+      {
+        "at": "2026-12-15T07:16:30.076Z",
+        "text": "Kamu: key revealed"
+      },
+      {
+        "at": "2026-12-15T07:16:30.089Z",
+        "text": "Semua setoran terkunci dan disaksikan hub. Kunci dibuka."
+      },
+      {
+        "at": "2026-12-15T07:16:31.308Z",
+        "text": "Citra: hold settled"
+      },
+      {
+        "at": "2026-12-15T07:16:31.372Z",
+        "text": "Citra: hold settled"
+      },
+      {
+        "at": "2026-12-15T07:16:31.441Z",
+        "text": "Citra: hold settled"
+      },
+      {
+        "at": "2026-12-15T07:16:31.580Z",
+        "text": "Lunas. Pot sampai ke Citra."
+      }
+    ]
+  },
+  "vanish": {
+    "circleId": "c_hqJyOCGyt3C_0A",
+    "phase": "refunded",
+    "secondsAfterPay": 23,
+    "log": [
+      {
+        "at": "2026-12-15T07:17:42.954Z",
+        "text": "Putaran dibuka. Budi tidak akan membayar."
+      },
+      {
+        "at": "2026-12-15T07:17:46.983Z",
+        "text": "Kamu menekan Bayar. Setoranmu dikunci di Fiber."
+      },
+      {
+        "at": "2026-12-15T07:18:09.621Z",
+        "text": "Citra: hold cancelled"
+      },
+      {
+        "at": "2026-12-15T07:18:09.694Z",
+        "text": "Citra: hold cancelled"
+      },
+      {
+        "at": "2026-12-15T07:18:09.781Z",
+        "text": "Semua uang sudah kembali ke penyetornya."
+      }
+    ]
+  }
+}
