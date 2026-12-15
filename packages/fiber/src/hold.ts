@@ -10,10 +10,10 @@
 // - A held TLC times out at min(invoice timestamp + expiry, TLC expiry). We never
 //   rely on that timeout. Aldgate cancels explicitly before the window ends.
 
-import { toHexQuantity } from "./units.js";
-import { type FiberScript } from "./rusd.js";
-import { assetInfo, network } from "./network.js";
-import type { Hex32 } from "./hash.js";
+import { toHexQuantity } from "./units.ts";
+import { type FiberScript } from "./rusd.ts";
+import { assetInfo, network } from "./network.ts";
+import type { Hex32 } from "./hash.ts";
 
 /** The stablecoin of the current network: RUSD on testnet, USDI on mainnet. */
 function defaultStable(): FiberScript {

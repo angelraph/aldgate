@@ -8,7 +8,7 @@ import {
   RoundTransitionError,
   shouldAutoCancel,
   type RoundState,
-} from "../src/round.js";
+} from "../src/round.ts";
 
 const share = 100_000_000n;
 

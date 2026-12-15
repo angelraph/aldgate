@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { assetInfo, network, parseChain, setChain, txUrl } from "../src/network.js";
-import { createHoldInvoice, type HoldCapableClient } from "../src/hold.js";
-import { idrToBase, unitFor } from "../src/units.js";
+import { assetInfo, network, parseChain, setChain, txUrl } from "../src/network.ts";
+import { createHoldInvoice, type HoldCapableClient } from "../src/hold.ts";
+import { idrToBase, unitFor } from "../src/units.ts";
 
 const fakeClient = () => {
   const calls: Record<string, unknown>[] = [];

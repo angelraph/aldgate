@@ -8,9 +8,9 @@ import {
   settleHold,
   type HoldCapableClient,
   type InvoiceStatus,
-} from "../src/hold.js";
-import { newPreimage } from "../src/hash.js";
-import { TESTNET_RUSD } from "../src/rusd.js";
+} from "../src/hold.ts";
+import { newPreimage } from "../src/hash.ts";
+import { TESTNET_RUSD } from "../src/rusd.ts";
 
 // A small in-memory stand-in for a Fiber node that follows the rules we
 // confirmed in the node source: Received holds can be cancelled when no

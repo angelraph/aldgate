@@ -26,6 +26,8 @@ type Ch = { channel_id: string; pubkey: string; local_balance: string; offered_t
 
 export function registerTopup(app: FastifyInstance, hubRpcUrl: string) {
   const given = new Map<string, number>();
+  // A channel can take a few minutes to show up in list_channels; never open twice.
+  const openedAt = new Map<string, number>();
   let day = new Date().toISOString().slice(0, 10);
   let today = 0;
 
@@ -46,6 +48,8 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string) {
     const { ready, opening } = await hubChannelTo(pubkey);
     if (ready) return { status: "ready", channelId: ready.channel_id, giftBase: GIFT_BASE.toString(), alreadyGiven: given.has(norm(pubkey)) };
     if (opening) return { status: "opening" };
+    const last = openedAt.get(norm(pubkey));
+    if (last && Date.now() - last < 10 * 60_000) return { status: "opening" };
     const d = new Date().toISOString().slice(0, 10);
     if (d !== day) { day = d; today = 0; }
     if (today >= DAILY_CAP) return reply.status(429).send({ error: "cap", message: "Today's test top-ups are used up. Try the Nervos faucet, or come back tomorrow." });
@@ -55,6 +59,7 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string) {
     } catch (e) {
       return reply.status(409).send({ error: "not_connected", message: `The hub cannot reach your node yet: connect to the hub first. (${(e as Error).message})` });
     }
+    openedAt.set(norm(pubkey), Date.now());
     today++;
     return { status: "opening" };
   });

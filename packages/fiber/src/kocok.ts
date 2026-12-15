@@ -17,7 +17,7 @@
 // Only members who have not received a payout yet are eligible, so everyone
 // wins exactly once over the life of the circle.
 
-import { bytesToHex, hexToBytes, sha256, sha256Hex, type Hex32 } from "./hash.js";
+import { bytesToHex, hexToBytes, sha256, sha256Hex, type Hex32 } from "./hash.ts";
 
 export async function newSeed(): Promise<{ seed: Hex32; commitment: Hex32 }> {
   const seed = bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(32)));

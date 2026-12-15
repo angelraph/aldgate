@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { commitSeed, draw, newSeed, verifyDraw } from "../src/kocok.js";
-import { newPreimage, preimageMatches } from "../src/hash.js";
+import { commitSeed, draw, newSeed, verifyDraw } from "../src/kocok.ts";
+import { newPreimage, preimageMatches } from "../src/hash.ts";
 
 const members = ["ani", "budi", "citra", "dewi", "eko"];
 

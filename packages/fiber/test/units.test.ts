@@ -7,7 +7,7 @@ import {
   idrToBase,
   rusdToBase,
   toHexQuantity,
-} from "../src/units.js";
+} from "../src/units.ts";
 
 describe("RUSD units", () => {
   it("matches the Fiber guide: 1 RUSD is 0x5f5e100 and 20 RUSD is 0x77359400", () => {

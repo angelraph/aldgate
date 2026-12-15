@@ -13,9 +13,9 @@
 // sees, settle with the released preimages, cancel when told, and handle the
 // guarantees made out to it (cancel to refund, or settle a forfeit).
 
-import { cancelHold, createHoldInvoice, settleHold, type HoldCapableClient, type InvoiceStatus, type PayCapableClient, type PaymentStatus } from "./hold.js";
-import type { FiberScript } from "./rusd.js";
-import { bytesToHex, hexToBytes, newPreimage, type Hex32 } from "./hash.js";
+import { cancelHold, createHoldInvoice, settleHold, type HoldCapableClient, type InvoiceStatus, type PayCapableClient, type PaymentStatus } from "./hold.ts";
+import type { FiberScript } from "./rusd.ts";
+import { bytesToHex, hexToBytes, newPreimage, type Hex32 } from "./hash.ts";
 
 export interface AgentClient extends HoldCapableClient, PayCapableClient {}
 

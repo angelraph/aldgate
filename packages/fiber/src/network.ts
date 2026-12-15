@@ -3,7 +3,7 @@
 // The values come from the fnn v0.10.1 release configs (config/testnet and
 // config/mainnet) and the CKB xUDT token list.
 
-import type { FiberScript } from "./rusd.js";
+import type { FiberScript } from "./rusd.ts";
 
 export type Chain = "testnet" | "mainnet";
 export type AssetName = "ckb" | "rusd" | "usdi";
