@@ -24,7 +24,7 @@ PUBLIC_IP="${PUBLIC_IP:-$(curl -fsS https://api.ipify.org)}"
 HOST="${HOST:-${PUBLIC_IP//./-}.sslip.io}"
 echo "Public IP $PUBLIC_IP, host $HOST, arch $ARCH"
 
-# ---- packages
+# packages
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get install -y curl git ca-certificates gnupg iptables-persistent debian-keyring debian-archive-keyring apt-transport-https
@@ -39,19 +39,19 @@ if ! command -v caddy >/dev/null; then
   apt-get update -y && apt-get install -y caddy
 fi
 
-# ---- firewall: Oracle images reject everything but SSH by default
+# firewall: Oracle images reject everything but SSH by default
 for p in 80 443 8228 8238 8248 8258; do
   iptables -C INPUT -p tcp --dport "$p" -j ACCEPT 2>/dev/null || iptables -I INPUT 5 -p tcp --dport "$p" -j ACCEPT
 done
 netfilter-persistent save
 
-# ---- app user and code
+# app user and code
 id "$USER_NAME" >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin "$USER_NAME"
 if [ ! -d "$APP/.git" ]; then git clone https://github.com/angelraph/aldgate.git "$APP"; else git -C "$APP" pull --ff-only; fi
 chown -R "$USER_NAME:$USER_NAME" "$APP"
 sudo -u "$USER_NAME" bash -c "cd $APP && corepack pnpm install --frozen-lockfile"
 
-# ---- Fiber binary
+# Fiber binary
 BIN="$APP/infra/bin/$FNN_VERSION"
 if [ ! -x "$BIN/fnn" ]; then
   mkdir -p "$BIN"
@@ -61,7 +61,7 @@ if [ ! -x "$BIN/fnn" ]; then
 fi
 "$BIN/fnn" --version || true
 
-# ---- node configs: listen publicly on the P2P port, RPC stays on localhost
+# node configs: listen publicly on the P2P port, RPC stays on localhost
 declare -A P2P=([hub]=8228 [ani]=8238 [budi]=8248 [citra]=8258)
 for n in hub ani budi citra; do
   cfg="$APP/infra/nodes/$n/config.yml"
@@ -73,7 +73,7 @@ for n in hub ani budi citra; do
 done
 chown -R "$USER_NAME:$USER_NAME" "$APP/infra"
 
-# ---- secrets (generated once, kept on the server)
+# secrets (generated once, kept on the server)
 ENV=/etc/aldgate.env
 if [ ! -f "$ENV" ]; then
   cat > "$ENV" <<EOF
@@ -94,7 +94,7 @@ JIT_INBOUND=on
 DEMO_NODES={"bots":[{"name":"citra","rpcUrl":"http://127.0.0.1:8257"},{"name":"ani","rpcUrl":"http://127.0.0.1:8237"},{"name":"budi","rpcUrl":"http://127.0.0.1:8247"}],"judge":{"name":"hub","rpcUrl":"http://127.0.0.1:8227"}}
 EOF
 
-# ---- services
+# services
 cat > /etc/systemd/system/aldgate-node@.service <<EOF
 [Unit]
 Description=Aldgate Fiber node %i

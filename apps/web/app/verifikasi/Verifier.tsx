@@ -112,7 +112,7 @@ export function Verifier() {
         <div className="min-w-0">
           <p className="eyebrow text-muted"><L id="Sedang diperiksa" en="Now checking" /></p>
           <p className="mt-1 truncate font-semibold">
-            {circleName} Â· <span className="hash">{src.circleId}</span>{" "}
+            {circleName} · <span className="hash">{src.circleId}</span>{" "}
             {tampered && <span className="ml-1 rounded-full bg-[#f8dcdc] px-2 py-0.5 text-xs text-signal"><L id="sudah diubah" en="tampered" /></span>}
           </p>
         </div>
@@ -168,11 +168,11 @@ export function Verifier() {
                 <p className="font-semibold"><L id={`Putaran ${d.round}`} en={`Round ${d.round}`} /></p>
                 <div className="min-w-0 text-sm">
                   <p className="text-muted">
-                    <L id="Yang berhak:" en="Eligible:" /> {d.eligible.join(", ")} Â· <L id="indeks" en="index" /> {d.index} â†’ <b className="text-ink">{d.eligible[d.index ?? 0]}</b>
+                    <L id="Yang berhak:" en="Eligible:" /> {d.eligible.join(", ")} · <L id="indeks" en="index" /> {d.index} → <b className="text-ink">{d.eligible[d.index ?? 0]}</b>
                   </p>
                   <p className="hash truncate text-muted">digest {d.digest}</p>
                 </div>
-                <span className={`text-sm font-semibold ${d.ok ? "text-jade" : "text-signal"}`}>{d.ok ? `âœ“ ${d.claimed}` : `âœ— ${d.reason}`}</span>
+                <span className={`text-sm font-semibold ${d.ok ? "text-jade" : "text-signal"}`}>{d.ok ? `✓ ${d.claimed}` : `✗ ${d.reason}`}</span>
               </div>
             ))}
           </div>
@@ -196,9 +196,9 @@ export function Verifier() {
                   <tr key={r.seq} className={r.ok ? "" : "bg-[#fdeeee]"}>
                     <td className="hash px-4 py-2 text-muted">{r.seq}</td>
                     <td className="px-4 py-2 font-medium">{r.type}</td>
-                    <td className="hash px-4 py-2 text-muted">{r.computed.slice(0, 24)}â€¦</td>
+                    <td className="hash px-4 py-2 text-muted">{r.computed.slice(0, 24)}…</td>
                     <td className={`px-4 py-2 text-right font-semibold ${r.ok ? "text-jade" : "text-signal"}`}>
-                      {r.ok ? "âœ“" : r.linkOk ? <L id="âœ— isi diubah" en="âœ— content changed" /> : <L id="âœ— rantai putus" en="âœ— link broken" />}
+                      {r.ok ? "✓" : r.linkOk ? <L id="✗ isi diubah" en="✗ content changed" /> : <L id="✗ rantai putus" en="✗ link broken" />}
                     </td>
                   </tr>
                 ))}
@@ -212,7 +212,7 @@ export function Verifier() {
         <p className="font-bold"><L id="Periksa arisan lain" en="Check another circle" /></p>
         <p className="mt-1 text-sm text-muted"><L id="Masukkan ID arisan. Catatannya diambil dari server lalu diperiksa di sini, bukan di server." en="Enter a circle ID. The record is fetched from the server and checked here, not on the server." /></p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <input value={circleInput} onChange={(e) => setCircleInput(e.target.value)} placeholder="c_â€¦" aria-label="Circle ID" className="hash h-11 flex-1 rounded-full border border-line bg-paper px-4 outline-none focus:border-jade" />
+          <input value={circleInput} onChange={(e) => setCircleInput(e.target.value)} placeholder="c_…" aria-label="Circle ID" className="hash h-11 flex-1 rounded-full border border-line bg-paper px-4 outline-none focus:border-jade" />
           <button onClick={loadLive} className="btn btn-primary h-11 text-sm"><L id="Muat dan periksa" en="Load and check" /></button>
         </div>
         {err && <p className="mt-3 text-sm text-signal">{err}</p>}
@@ -226,9 +226,9 @@ function Verdict(p: { busy: boolean; ok?: boolean; titleId: string; titleEn: str
   return (
     <div className={`rounded-3xl p-6 text-white transition-colors duration-500 ${state === "ok" ? "bg-jade" : state === "bad" ? "bg-signal" : "bg-ink"}`}>
       <p className="eyebrow opacity-70"><L id={p.titleId} en={p.titleEn} /></p>
-      <p className="mt-4 text-4xl font-bold">{state === "busy" ? <span className="inline-block animate-pulse">â€¦</span> : state === "ok" ? "âœ“" : "âœ—"}</p>
+      <p className="mt-4 text-4xl font-bold">{state === "busy" ? <span className="inline-block animate-pulse">…</span> : state === "ok" ? "✓" : "✗"}</p>
       <p className="mt-2 text-sm opacity-85">
-        {state === "busy" ? <L id="Menghitung SHA-256â€¦" en="Computing SHA-256â€¦" /> : state === "ok" ? <L id={p.okId} en={p.okEn} /> : <L id={p.badId} en={p.badEn} />}
+        {state === "busy" ? <L id="Menghitung SHA-256…" en="Computing SHA-256…" /> : state === "ok" ? <L id={p.okId} en={p.okEn} /> : <L id={p.badId} en={p.badEn} />}
       </p>
     </div>
   );

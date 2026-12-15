@@ -132,7 +132,7 @@ async function main() {
     return { paymentHashes: a.paymentHashes, attestor: a.attestor, signatureValid: ok };
   }
 
-  // ---- Round 1: everyone pays. W1 must lock a guarantee before release.
+  // Round 1: everyone pays. W1 must lock a guarantee before release.
   {
     const before = await hubSideBalance(w1);
     await citraApi.call("POST", "/round/open");
@@ -147,7 +147,7 @@ async function main() {
     steps.push({ step: "round1_settled", recipient: w1, received: (after - before).toString(), attestation: att, guarantee: g, contributions: latestOf(v, 1).contributions, fees: latestOf(v, 1).fees });
   }
 
-  // ---- Round 2: W1 vanishes. Their guarantee covers the share.
+  // Round 2: W1 vanishes. Their guarantee covers the share.
   const w2 = nameOf(latestOf(v, 2).recipientId);
   {
     const w1Before = await hubSideBalance(w1);
@@ -172,7 +172,7 @@ async function main() {
     if (covered.status !== "covered") throw new Error("share was not covered");
   }
 
-  // ---- Round 3: W1 is back. After it settles, the standing guarantee is refunded.
+  // Round 3: W1 is back. After it settles, the standing guarantee is refunded.
   {
     const w3 = nameOf(latestOf(v, 3).recipientId);
     const before = await hubSideBalance(w3);

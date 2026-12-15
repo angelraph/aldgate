@@ -310,7 +310,7 @@ export class MemberAgent {
     }
   }
 
-  // ------------------------------------------------------------ payer
+  // payer
 
   /** Payer key mode: make a preimage here, send only its hash. */
   async commitHash(contributionId: string) {
@@ -439,7 +439,7 @@ export class MemberAgent {
     }
   }
 
-  // ------------------------------------------------------------ lelang
+  // lelang
 
   private async bidStep(circleId: string, memberId: string, bidding: NonNullable<CircleView["bidding"]>) {
     const have = this.bidSalts.get(bidding.round);
@@ -458,7 +458,7 @@ export class MemberAgent {
     }
   }
 
-  // ------------------------------------------------------------ recipient
+  // recipient
 
   private async recipientStep(round: CircleRoundView) {
     const { api, node } = this.opts;

@@ -41,7 +41,7 @@ export function Rapor() {
           <div className="grid gap-4 md:grid-cols-[1fr_2fr]">
             <div className="rounded-3xl bg-forest p-6 text-white">
               <p className="eyebrow text-white/60"><L id="Tepat waktu" en="On time" /></p>
-              <p className={`mt-3 font-mono text-6xl font-bold ${tone}`}>{r.score === null ? "–" : `${r.score}%`}</p>
+              <p className={`mt-3 font-mono text-6xl font-bold ${tone}`}>{r.score === null ? "?" : `${r.score}%`}</p>
               <p className="mt-2 text-sm text-white/70"><L id={`${r.onTime} dari ${r.sharesDue} setoran`} en={`${r.onTime} of ${r.sharesDue} shares`} /></p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

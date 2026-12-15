@@ -132,7 +132,7 @@ export class Service {
     return this.opts.attestor?.publicKeyHex ?? null;
   }
 
-  // ---------------------------------------------------------------- auth
+  // auth
 
   async authenticate(token: string | undefined): Promise<Actor> {
     if (!token) throw new AppError(401, "unauthenticated", "Missing member token");
@@ -150,7 +150,7 @@ export class Service {
     return { token: `${memberId}.${secret}`, tokenHash: this.vault.hash("token", secret) };
   }
 
-  // ---------------------------------------------------------------- circles
+  // circles
 
   async createCircle(input: {
     name: string;
@@ -524,7 +524,7 @@ export class Service {
     this.notify(round.circleId, "changed");
   }
 
-  // ---------------------------------------------------------------- recipient side
+  // recipient side
 
   /** Invoices the recipient's node still has to create. */
   async invoiceRequests(actor: Actor) {
@@ -666,7 +666,7 @@ export class Service {
     return out;
   }
 
-  // ---------------------------------------------------------------- payer side
+  // payer side
 
   async myContribution(actor: Actor) {
     const round = await this.currentRound(actor.circleId);
@@ -703,7 +703,7 @@ export class Service {
     await this.reconcile(c.roundId);
   }
 
-  // ---------------------------------------------------------------- hub witness
+  // hub witness
 
   /**
    * Ask the hub which payments it is holding towards the recipient and sign
@@ -737,7 +737,7 @@ export class Service {
     return e ? (e.payload as unknown as Attestation) : null;
   }
 
-  // ---------------------------------------------------------------- state machine
+  // state machine
 
   /** Recompute every contribution and the round from the reports. */
   async reconcile(roundId: string) {
@@ -993,7 +993,7 @@ export class Service {
     for (const f of feeRounds) await this.syncFees(f.id);
   }
 
-  // ---------------------------------------------------------------- jaminan bergulir
+  // jaminan bergulir
 
   /** Guarantee invoices the recipient's node should create (for any round). */
   async guaranteeRequests(actor: Actor) {
@@ -1143,7 +1143,7 @@ export class Service {
     this.notify(circleId, "changed");
   }
 
-  // ---------------------------------------------------------------- platform fee
+  // platform fee
 
   /** Follow the fee holds on Aldgate's node; settle with the round, refund otherwise. */
   private async syncFees(roundId: string) {
@@ -1185,7 +1185,7 @@ export class Service {
     }
   }
 
-  // ---------------------------------------------------------------- arisan lelang
+  // arisan lelang
 
   private async openBidding(circleId: string, number: number) {
     const left = (await this.members(circleId)).filter((m) => m.payoutRound === null);
@@ -1295,7 +1295,7 @@ export class Service {
     this.notify(circleId, "changed");
   }
 
-  // ---------------------------------------------------------------- spending
+  // spending
 
   /** A member (the seller) asks another member to pay an ordinary invoice. */
   async requestSpend(actor: Actor, input: { fromMemberId: string; invoice: string; memo?: string }) {
@@ -1345,7 +1345,7 @@ export class Service {
     this.notify(s.circleId, "changed");
   }
 
-  // ---------------------------------------------------------------- views
+  // views
 
   async circleView(circleId: string, viewer?: Actor) {
     const circle = await this.circle(circleId);
@@ -1556,7 +1556,7 @@ export class Service {
     };
   }
 
-  // ---------------------------------------------------------------- helpers
+  // helpers
 
   private async circle(id: string): Promise<CircleRow> {
     const [c] = await this.db.select().from(circles).where(eq(circles.id, id));

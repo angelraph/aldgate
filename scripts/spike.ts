@@ -125,7 +125,7 @@ async function localBalance(c: FiberRpcClient, peerName: string) {
 }
 
 async function holdRound(label: string, payers: { name: string; c: FiberRpcClient }[], decide: "settle" | "cancel") {
-  log(`--- ${label}: ${payers.map((p) => p.name).join(", ")} pay ${fmt(SHARE)} each, then ${decide}`);
+  log(`${label}: ${payers.map((p) => p.name).join(", ")} pay ${fmt(SHARE)} each, then ${decide}`);
   const citraBefore = await localBalance(citra, "hub");
   const payerBefore = await Promise.all(payers.map((p) => localBalance(p.c, "hub")));
 

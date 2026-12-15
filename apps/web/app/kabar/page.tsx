@@ -108,7 +108,7 @@ export default function Page() {
               <div className="mt-2 md:mt-0"><Pill tone={e.tag[2]}><L id={e.tag[0]} en={e.tag[1]} /></Pill></div>
               <h2 className="mt-3 text-2xl font-bold tracking-tight"><L id={e.id} en={e.en} /></h2>
               <ul className="mt-4 space-y-2 text-muted">
-                {e.points.map(([a, b]) => <li key={a} className="flex gap-3"><span className="text-jade">Â·</span><L id={a} en={b} /></li>)}
+                {e.points.map(([a, b]) => <li key={a} className="flex gap-3"><span className="text-jade">·</span><L id={a} en={b} /></li>)}
               </ul>
             </li>
           ))}

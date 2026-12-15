@@ -94,7 +94,7 @@ async function main() {
 
   await citraApi.call("POST", "/circle/start");
 
-  // ---- Round 1, attempt 1: one payer pays, the other does not, then the
+  // Round 1, attempt 1: one payer pays, the other does not, then the
   // treasurer cancels and the payer is refunded. Who is who depends on the draw.
   const ids: Record<string, string> = { citra: created.memberId, ani: ani.memberId, budi: budi.memberId };
   const apis: Record<string, CoordinatorApi> = { citra: citraApi, ani: ani.api, budi: budi.api };
@@ -121,7 +121,7 @@ async function main() {
     if (!refunded) throw new Error(`${payer} was not refunded`);
   }
 
-  // ---- Rounds 1 (attempt 2), 2 and 3: everyone pays, each settles to its recipient.
+  // Rounds 1 (attempt 2), 2 and 3: everyone pays, each settles to its recipient.
   for (const n of [1, 2, 3]) {
     const r0 = await latest();
     const recipientName = nameOf(r0.recipientId);

@@ -119,7 +119,7 @@ export function CreateCircle() {
       <div className="space-y-4">
         <div className="rounded-3xl bg-forest p-6 text-white sm:p-8">
           <p className="eyebrow text-brass"><L id="Rencana arisanmu" en="Your circle's plan" /></p>
-          <p className="mt-3 text-2xl font-bold">{name || "â€¦"}</p>
+          <p className="mt-3 text-2xl font-bold">{name || "…"}</p>
           <div className="mt-5 grid grid-cols-3 gap-3">
             <Stat v={rp(pot)} id="pot per putaran" en="pot per round" />
             <Stat v={rp(fee)} id="biaya Aldgate" en="Aldgate fee" />
