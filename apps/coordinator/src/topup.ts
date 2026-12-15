@@ -49,7 +49,7 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string) {
     if (ready) return { status: "ready", channelId: ready.channel_id, giftBase: GIFT_BASE.toString(), alreadyGiven: given.has(norm(pubkey)) };
     if (opening) return { status: "opening" };
     const last = openedAt.get(norm(pubkey));
-    if (last && Date.now() - last < 10 * 60_000) return { status: "opening" };
+    if (last && Date.now() - last < 2 * 60_000) return { status: "opening" };
     const d = new Date().toISOString().slice(0, 10);
     if (d !== day) { day = d; today = 0; }
     if (today >= DAILY_CAP) return reply.status(429).send({ error: "cap", message: "Today's test top-ups are used up. Try the Nervos faucet, or come back tomorrow." });
