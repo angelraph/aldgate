@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { L } from "@/lib/lang";
 import { LiveStats } from "@/components/LiveStats";
-import { HashTicker } from "@/components/motion/Visuals";
+import { HashTicker } from "@/components/motion/HashTicker";
 import { H2, NextPage, PageHero, Pill, Section } from "@/components/Page";
-import { evidence, recordedStats, settleSeconds, shortHash, spikeRun } from "@/lib/evidence";
+import { evidence, recordedStats, settleSeconds, shortHash, spikeRun, tickerRows } from "@/lib/evidence";
 
 export const metadata: Metadata = { title: "Bukti", description: "Setiap pembayaran Aldgate yang dijalankan di CKB testnet, dengan hash pembayaran dan catatan yang bisa diperiksa." };
 
@@ -37,7 +37,7 @@ export default function Page() {
       >
         <div className="mt-10"><LiveStats recorded={stats} dark /></div>
       </PageHero>
-      <div className="bg-forest"><HashTicker /></div>
+      <div className="bg-forest"><HashTicker rows={tickerRows()} /></div>
 
       <Section tone="white">
         <p className="eyebrow text-muted"><L id="Uji dasar, 15 Des 2026" en="Base test, 15 Dec 2026" /></p>

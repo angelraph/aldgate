@@ -47,6 +47,7 @@ export default function Page() {
         leadEn="The fee is paid as its own Fiber payment, visible in the circle's record like any other share. Nothing is skimmed from the pot."
       />
       <Section tone="white">
+        <h2 className="sr-only"><L id="Pilihan biaya" en="Plans" /></h2>
         <div className="grid gap-4 lg:grid-cols-3">
           {PLANS.map((p) => (
             <div key={p.en} className={`flex flex-col rounded-3xl p-8 ${p.featured ? "bg-gradient-to-br from-[#0a2219] to-[#04140c] text-white shadow-[0_40px_80px_-40px_rgba(3,186,137,.6)] ring-1 ring-jade-glow/30" : "border border-line bg-paper"}`}>

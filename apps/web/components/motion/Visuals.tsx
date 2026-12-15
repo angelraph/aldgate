@@ -1,9 +1,8 @@
-// Static-rendered visuals with CSS motion only, so they cost no JavaScript.
+// Decorative visuals with CSS motion only. They are drawn in the browser and
+// loaded lazily through LazyVisuals, so their thousand dots and sixty rays do
+// not weigh down the page HTML.
 // DotMap: Stripe's dot-matrix globe idea, drawn as the Indonesian archipelago.
-// HashTicker: a marquee of the real payment hashes from the testnet run.
 // GateBurst: light rays out of the brass gate, for the moment a pot settles.
-
-import { evidence } from "@/lib/evidence";
 
 type Isle = [cx: number, cy: number, rx: number, ry: number, rotDeg: number];
 const ISLES: Isle[] = [
@@ -84,31 +83,6 @@ export function DotMap({ className = "" }: { className?: string }) {
         );
       })}
     </svg>
-  );
-}
-
-export function HashTicker({ dark = true }: { dark?: boolean }) {
-  const rows = evidence.ledger.events
-    .filter((e) => ["share_locked", "share_settled", "share_refunded"].includes(e.type))
-    .map((e) => ({ t: e.type, h: (e.payload as { paymentHash?: string }).paymentHash ?? e.hash, at: e.at.slice(11, 19) }));
-  const items = [...rows, ...rows];
-  const label = (t: string) => (t === "share_locked" ? ["TERKUNCI", "#12b886"] : t === "share_settled" ? ["LUNAS", "#d9a441"] : ["KEMBALI", "#d64545"]);
-  return (
-    <div className={`fade-mask-x overflow-hidden border-y py-3 ${dark ? "border-white/10" : "border-line"}`}>
-      <div className="flex w-max animate-marquee gap-10 whitespace-nowrap">
-        {items.map((r, i) => {
-          const [l, c] = label(r.t);
-          return (
-            <span key={i} className="hash flex items-center gap-3 text-[12px]">
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} />
-              <span style={{ color: c }} className="font-semibold">{l}</span>
-              <span className={dark ? "text-white/45" : "text-muted"}>{r.h.slice(0, 18)}…{r.h.slice(-6)}</span>
-              <span className={dark ? "text-white/25" : "text-muted/60"}>{r.at} UTC</span>
-            </span>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 

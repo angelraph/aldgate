@@ -20,7 +20,7 @@ export function Calculator() {
         <p className="display text-2xl sm:text-3xl">
           <L id="Hitung arisanmu" en="Run your numbers" />
         </p>
-        <p className="mt-1 text-sm text-white/80">
+        <p className="mt-1 text-sm text-white">
           <L id="Geser, angkanya ikut berubah." en="Move the sliders, the numbers follow." />
         </p>
       </div>

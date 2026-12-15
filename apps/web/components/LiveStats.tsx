@@ -37,11 +37,28 @@ export function LiveStats({ recorded, dark = false }: { recorded: Stats & { reco
         if (!stop) setLive(false);
       }
     };
-    tick();
-    const id = setInterval(tick, 5000);
+    // First fetch waits until the page has painted and the browser is idle, so
+    // the live numbers never compete with the first screen. Polling pauses
+    // while the tab is hidden.
+    const idle = (cb: () => void) =>
+      typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(cb, { timeout: 2000 }) : setTimeout(cb, 300);
+    let id: ReturnType<typeof setInterval> | undefined;
+    const start = () => {
+      if (stop || id || document.visibilityState !== "visible") return;
+      tick();
+      id = setInterval(tick, 5000);
+    };
+    const pause = () => {
+      if (id) clearInterval(id);
+      id = undefined;
+    };
+    const onVis = () => (document.visibilityState === "visible" ? start() : pause());
+    idle(start);
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       stop = true;
-      clearInterval(id);
+      pause();
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
 

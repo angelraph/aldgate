@@ -3,6 +3,7 @@ import Link from "next/link";
 import { L } from "@/lib/lang";
 import { CircleViz } from "@/components/CircleViz";
 import { LiveRound } from "@/components/motion/LiveRound";
+import { replayData } from "@/lib/evidence";
 import { Reveal } from "@/components/motion/Reveal";
 import { H2, NextPage, PageHero, Section } from "@/components/Page";
 
@@ -53,6 +54,7 @@ export default function Page() {
       />
 
       <Section tone="white">
+        <h2 className="sr-only"><L id="Langkah demi langkah" en="Step by step" /></h2>
         <div className="grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
           {STEPS.map((s, i) => (
             <Reveal key={s.n} delay={(i % 3) * 100} className="border-t border-line pt-6">
@@ -78,7 +80,7 @@ export default function Page() {
           <CircleViz dark />
         </div>
         <div className="mt-20 grid items-center gap-12 lg:grid-cols-2">
-          <LiveRound />
+          <LiveRound replay={replayData()} />
           <div>
             <H2 id="Ini putaran sungguhan." en="This is a real round." />
             <p className="mt-6 text-white/70">

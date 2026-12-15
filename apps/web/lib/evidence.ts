@@ -54,3 +54,29 @@ export function recentShareEvents(limit = 8) {
     .slice(-limit)
     .reverse();
 }
+
+/** Compact rows for the hash marquee: kind, payment hash, time of day. */
+export function tickerRows() {
+  const kind = { share_locked: "l", share_settled: "s", share_refunded: "r" } as const;
+  return e2e.ledger.events
+    .filter((e) => e.type in kind)
+    .map((e) => [kind[e.type as keyof typeof kind], (e.payload as { paymentHash?: string }).paymentHash ?? e.hash, e.at.slice(11, 19)] as ["l" | "s" | "r", string, string]);
+}
+
+/** Just what the phone replay needs: each attempt's payers and member names.
+ *  Passed as props so the browser never downloads the whole evidence file. */
+export function replayData() {
+  const names: Record<string, string> = {};
+  for (const e of e2e.ledger.events) if (e.type === "member_joined") {
+    const p = e.payload as { memberId: string; displayName: string };
+    names[p.memberId] = p.displayName;
+  }
+  const steps = (e2e.steps as unknown as { step: string; recipient?: string; contributions: { memberId: string; paymentHash: string; status: string }[] }[]).map((s) => ({
+    step: s.step,
+    recipient: s.recipient,
+    contributions: s.contributions.map((c) => ({ memberId: c.memberId, paymentHash: c.paymentHash, status: c.status })),
+  }));
+  return { names, steps };
+}
+
+export type Replay = ReturnType<typeof replayData>;

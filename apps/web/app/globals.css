@@ -22,7 +22,7 @@
   --color-line: #dcd6c8;
   --color-muted: #5d6b64;
   --color-muted-dark: #93a39b;
-  --color-signal: #d64545;
+  --color-signal: #b83232;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -143,6 +143,14 @@
   .spot:hover::before { opacity: 1; }
 
   .glass-dark { background: rgba(10, 34, 25, 0.62); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(14px); }
+  /* Phones: a backdrop blur over the moving ribbons is redrawn every frame, so
+     use a solid tint there instead. */
+  @media (max-width: 767px) { .glass-dark { background: rgba(10, 34, 25, 0.86); backdrop-filter: none; } }
+
+  /* Soft colour glows behind the heroes. A radial gradient looks the same as a
+     heavily blurred circle and costs nothing to paint. */
+  .glow-jade { pointer-events: none; background: radial-gradient(closest-side, rgba(3, 186, 137, 0.2), rgba(3, 186, 137, 0.08) 55%, transparent); }
+  .glow-brass { pointer-events: none; background: radial-gradient(closest-side, rgba(217, 164, 65, 0.15), rgba(217, 164, 65, 0.06) 55%, transparent); }
   .hairline-glow { background: linear-gradient(90deg, transparent, rgba(18,184,134,.7), rgba(217,164,65,.7), transparent); height: 1px; }
 
   /* Reveal on scroll (Reveal component toggles data-in). */

@@ -12,15 +12,17 @@ export function Reveal({ children, delay = 0, className = "", as: Tag = "div" }:
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // Already on screen at load: leave it visible, no animation, no flash.
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return;
-    el.dataset.armed = "1";
+    // The observer's first report says where the element starts, without
+    // forcing a layout per element. Already on screen: leave it visible, no
+    // animation, no flash. Below the fold: arm it and fade it up later.
+    let first = true;
     const io = new IntersectionObserver(
       ([e]) => {
         if (e?.isIntersecting) {
-          el.dataset.in = "1";
+          if (!first) el.dataset.in = "1";
           io.disconnect();
-        }
+        } else if (first) el.dataset.armed = "1";
+        first = false;
       },
       { rootMargin: "0px 0px -8% 0px" },
     );
@@ -61,7 +63,7 @@ export function WordReveal({ id, en, className = "" }: { id: string; en: string;
   return (
     <p ref={ref} className={className}>
       {words.map((w, i) => (
-        <span key={i} style={{ opacity: i / words.length < p ? 1 : 0.18, transition: "opacity .25s" }}>
+        <span key={i} style={{ opacity: i / words.length < p ? 1 : 0.48, transition: "opacity .25s" }}>
           {w}{" "}
         </span>
       ))}

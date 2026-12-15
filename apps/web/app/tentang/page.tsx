@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { L } from "@/lib/lang";
 import { H2, NextPage, PageHero, Section } from "@/components/Page";
-import { DotMap } from "@/components/motion/Visuals";
+import { LazyDotMap } from "@/components/motion/LazyVisuals";
 
 export const metadata: Metadata = { title: "Tentang", description: "Kenapa Aldgate dibuat, untuk siapa, dan siapa yang membangunnya." };
 
@@ -37,7 +37,7 @@ export default function Page() {
       </Section>
       <Section tone="dark">
         <H2 id="Dari Medan sampai Jayapura." en="From Medan to Jayapura." />
-        <DotMap className="mt-12 w-full" />
+        <LazyDotMap className="mt-12 w-full" />
       </Section>
       <Section>
         <H2 id="Nama" en="The name" />

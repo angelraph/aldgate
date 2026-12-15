@@ -1,13 +1,38 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
-import { Instrument_Serif } from "next/font/google";
+import localFont from "next/font/local";
 import { LangProvider } from "@/lib/lang";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import "./globals.css";
 
-const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument-serif" });
+// Self-hosted subsets (Latin, Latin-1, punctuation, arrows, check marks), cut
+// from the full Geist and Instrument Serif files. About half the bytes.
+// Sans and mono show above the fold, so they preload. The serif italic only
+// appears further down the landing page, so it loads when needed.
+const sans = localFont({
+  src: "./fonts/geist-sans-latin.woff2",
+  weight: "100 900",
+  variable: "--font-geist-sans",
+  display: "swap",
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
+});
+const mono = localFont({
+  src: "./fonts/geist-mono-latin.woff2",
+  weight: "100 900",
+  variable: "--font-geist-mono",
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: ["ui-monospace", "monospace"],
+});
+const serif = localFont({
+  src: "./fonts/instrument-serif-italic-latin.woff2",
+  weight: "400",
+  style: "italic",
+  variable: "--font-instrument-serif",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: "Times New Roman",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://aldgate-five.vercel.app"),
@@ -25,7 +50,7 @@ export const viewport: Viewport = { themeColor: "#0b1410", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${GeistSans.variable} ${GeistMono.variable} ${serif.variable}`}>
+    <html lang="id" className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
       <body>
         <LangProvider>
           <Nav />
