@@ -9,6 +9,7 @@ import { evidence, recordedStats, settleSeconds, shortHash, spikeRun } from "@/l
 export const metadata: Metadata = { title: "Bukti", description: "Setiap pembayaran Aldgate yang dijalankan di CKB testnet, dengan hash pembayaran dan catatan yang bisa diperiksa." };
 
 const GH = "https://github.com/angelraph/aldgate/blob/main/docs";
+const cap = (r?: string) => (r ? r.charAt(0).toUpperCase() + r.slice(1) : "");
 const ckb = (base: string) => `${(Number(base) / 1e8).toLocaleString("id-ID")} CKB`;
 
 type SpikeCase = { decide: string; final: { payer: string; paymentHash: string; payerStatus: string; invoiceStatus: string }[]; citraBefore: string; citraAfter: string; payersBefore: string[]; payersAfter: string[] };
@@ -22,7 +23,7 @@ export default function Page() {
     ["Satu setoran, lalu dibatalkan", "One share, then cancelled", "cancel_one", s.cancel_one!],
     ["Dua setoran bersamaan, lalu dilunasi", "Two shares at once, then settled", "settle_two", s.settle_two!],
   ];
-  const steps = evidence.steps as { step: string; recipient?: string; received?: string; attempt?: number; aniRefunded?: boolean; contributions: { memberId: string; paymentHash: string; status: string }[] }[];
+  const steps = evidence.steps as { step: string; recipient?: string; received?: string; attempt?: number; payer?: string; missing?: string; refunded?: boolean; contributions: { memberId: string; paymentHash: string; status: string }[] }[];
 
   return (
     <>
@@ -69,8 +70,8 @@ export default function Page() {
         <H2 id="Kurang, dibatalkan, dicoba lagi, lalu tiga kali lunas." en="Short, cancelled, retried, then settled three times." />
         <p className="mt-4 max-w-2xl text-muted">
           <L
-            id={`Citra, Ani dan Budi, setoran Rp82.500 (5 unit). Dijalankan lewat API koordinator sungguhan. Waktu dari buka sampai lunas tiap putaran: ${secs.map((x) => x.toFixed(1) + " detik").join(", ")}.`}
-            en={`Citra, Ani and Budi, Rp82,500 shares (5 units). Run through the real coordinator API. Open-to-settled per round: ${secs.map((x) => x.toFixed(1) + " s").join(", ")}.`}
+            id={`Citra, Ani dan Budi, setoran Rp82.500 (5 unit), urutan diundi dengan kocok. Dijalankan lewat API koordinator sungguhan. Waktu dari buka sampai lunas tiap putaran: ${secs.map((x) => x.toFixed(1) + " detik").join(", ")}.`}
+            en={`Citra, Ani and Budi, Rp82,500 shares (5 units), order drawn by kocok. Run through the real coordinator API. Open-to-settled per round: ${secs.map((x) => x.toFixed(1) + " s").join(", ")}.`}
           />
         </p>
         <div className="mt-10 space-y-4">
@@ -79,12 +80,12 @@ export default function Page() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-lg font-bold">
                   {st.step === "round1_attempt1_cancelled" ? (
-                    <L id="Putaran 1, percobaan 1: Budi tidak setor, dibatalkan" en="Round 1, attempt 1: Budi didn't pay, cancelled" />
+                    <L id={`Putaran 1, percobaan 1: ${cap(st.missing)} tidak setor, dibatalkan`} en={`Round 1, attempt 1: ${cap(st.missing)} didn't pay, cancelled`} />
                   ) : (
-                    <L id={`${st.step.replace("_settled", "").replace("round", "Putaran ")}: lunas ke ${st.recipient}`} en={`${st.step.replace("_settled", "").replace("round", "Round ")}: settled to ${st.recipient}`} />
+                    <L id={`${st.step.replace("_settled", "").replace("round", "Putaran ")}: lunas ke ${cap(st.recipient)}`} en={`${st.step.replace("_settled", "").replace("round", "Round ")}: settled to ${cap(st.recipient)}`} />
                   )}
                 </h3>
-                {st.received ? <Pill tone="brass">+{ckb(st.received)}</Pill> : <Pill tone="signal"><L id="Ani kembali utuh" en="Ani refunded in full" /></Pill>}
+                {st.received ? <Pill tone="brass">+{ckb(st.received)}</Pill> : <Pill tone="signal"><L id={`${cap(st.payer)} kembali utuh`} en={`${cap(st.payer)} refunded in full`} /></Pill>}
               </div>
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 {st.contributions.map((c) => (

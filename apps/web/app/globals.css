@@ -146,8 +146,10 @@
   .hairline-glow { background: linear-gradient(90deg, transparent, rgba(18,184,134,.7), rgba(217,164,65,.7), transparent); height: 1px; }
 
   /* Reveal on scroll (Reveal component toggles data-in). */
-  [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
-  [data-reveal][data-in="1"] { opacity: 1; transform: none; }
+  /* Visible by default (no JS, slow JS, crawlers). Only elements that start
+     below the fold are armed, and they fade up once scrolled into view. */
+  [data-reveal] { transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
+  [data-reveal][data-armed="1"]:not([data-in="1"]) { opacity: 0; transform: translateY(22px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

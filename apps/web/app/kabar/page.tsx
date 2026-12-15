@@ -6,6 +6,24 @@ export const metadata: Metadata = { title: "Kabar", description: "Catatan peruba
 
 const ENTRIES: { date: string; tag: [string, string, "jade" | "brass" | "muted"]; id: string; en: string; points: [string, string][] }[] = [
   {
+    date: "15 Des 2026, 04:30", tag: ["Situs", "Site", "brass"],
+    id: "Coba, verifikasi, survei, buat arisan", en: "Try it, verify, survey, start a circle",
+    points: [
+      ["Ruang coba dengan empat anggota bot dan tombol 'ada yang menghilang'", "Try room with four bot members and a 'someone vanishes' switch"],
+      ["Pemeriksa di peramban: rantai catatan, benih undian, dan setiap kocok, plus tombol curang", "In-browser checker: record chain, draw seed and every draw, plus a cheat button"],
+      ["Survei tanpa nama dan perencana arisan dengan undangan WhatsApp", "Anonymous survey and a circle planner with a WhatsApp invite"],
+    ],
+  },
+  {
+    date: "15 Des 2026, 03:14", tag: ["Protokol", "Protocol", "jade"],
+    id: "Arisan dengan kocok di CKB testnet", en: "A drawn-order arisan on CKB testnet",
+    points: [
+      ["Urutan diundi dari benih yang dikomit, entropi dari pembayaran putaran sebelumnya", "Order drawn from a committed seed, entropy from the previous round's payments"],
+      ["Batal dan kembali di percobaan pertama, lalu tiga putaran lunas", "Cancelled and refunded on the first attempt, then three rounds settled"],
+      ["Benih dibuka di akhir; ketiga undian bisa diulang di halaman Verifikasi", "Seed revealed at the end; all three draws can be rerun on the Verify page"],
+    ],
+  },
+  {
     date: "15 Des 2026, 03:00", tag: ["Situs", "Site", "brass"],
     id: "Situs publik dan semua halaman", en: "Public site and every page",
     points: [

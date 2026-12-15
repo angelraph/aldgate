@@ -104,6 +104,12 @@ create table if not exists spends (
   status text not null,
   created_at timestamptz not null default now()
 );
+
+create table if not exists surveys (
+  id text primary key,
+  answers jsonb not null,
+  created_at timestamptz not null default now()
+);
 `;
 
 export async function openDb(opts: { url?: string; dataDir?: string } = {}): Promise<{ db: Db; close: () => Promise<void> }> {

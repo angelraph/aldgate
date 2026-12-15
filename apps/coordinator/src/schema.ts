@@ -114,3 +114,10 @@ export const spends = pgTable("spends", {
   status: text("status", { enum: ["invoiced", "paid", "failed"] }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Answers from the public /survei page. No names or numbers are asked for. */
+export const surveys = pgTable("surveys", {
+  id: text("id").primaryKey(),
+  answers: jsonb("answers").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

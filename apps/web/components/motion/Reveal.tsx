@@ -12,6 +12,9 @@ export function Reveal({ children, delay = 0, className = "", as: Tag = "div" }:
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Already on screen at load: leave it visible, no animation, no flash.
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return;
+    el.dataset.armed = "1";
     const io = new IntersectionObserver(
       ([e]) => {
         if (e?.isIntersecting) {

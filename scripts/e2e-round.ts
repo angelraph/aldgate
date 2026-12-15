@@ -21,6 +21,7 @@ import { buildServer } from "../apps/coordinator/src/server.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const asset = (process.argv[2] ?? "ckb") as "ckb" | "rusd";
+const orderMode = (process.argv[3] ?? "fixed") as "fixed" | "kocok";
 const udt = asset === "rusd" ? TESTNET_RUSD : null;
 const nodes: { name: string; rpc: number }[] = JSON.parse(readFileSync(join(root, "infra/nodes/addresses.json"), "utf8"));
 const rpc = (name: string) => new FiberRpcClient({ url: `http://127.0.0.1:${nodes.find((n) => n.name === name)!.rpc}`, timeout: 60_000 });
@@ -44,7 +45,7 @@ async function main() {
   await app.listen({ host: "127.0.0.1", port });
   const base = `http://127.0.0.1:${port}`;
   const anon = new CoordinatorApi(base);
-  const results: Record<string, unknown> = { asset, startedAt: new Date().toISOString(), steps: [] as unknown[] };
+  const results: Record<string, unknown> = { asset, orderMode, startedAt: new Date().toISOString(), steps: [] as unknown[] };
   const steps = results.steps as unknown[];
 
   // Share: 82,500 IDR at the reference rate = 5 units.
@@ -53,13 +54,14 @@ async function main() {
     name: "Arisan Demo RT 05",
     shareIdr: "82500",
     size: 3,
-    orderMode: "fixed",
+    orderMode,
     windowSeconds: 900,
     treasurer: { displayName: "Citra", phone: "0812-0000-0003", nodePubkey: await pk("citra"), joinNonce: hex32() },
   });
   const citraApi = anon.withToken(created.token);
   const view = await citraApi.call<{ inviteCode: string }>("GET", `/circles/${created.circleId}`);
   log("circle", created.circleId, "invite", view.inviteCode);
+  results.circleId = created.circleId;
   const joinMember = async (name: string, phone: string) => {
     const j = await anon.call<{ token: string; memberId: string }>("POST", `/invites/${view.inviteCode}/join`, {
       displayName: name[0]!.toUpperCase() + name.slice(1), phone, nodePubkey: await pk(name), joinNonce: hex32(),
@@ -92,29 +94,37 @@ async function main() {
 
   await citraApi.call("POST", "/circle/start");
 
-  // ---- Round 1, attempt 1: only ani pays, then the treasurer cancels.
+  // ---- Round 1, attempt 1: one payer pays, the other does not, then the
+  // treasurer cancels and the payer is refunded. Who is who depends on the draw.
+  const ids: Record<string, string> = { citra: created.memberId, ani: ani.memberId, budi: budi.memberId };
+  const apis: Record<string, CoordinatorApi> = { citra: citraApi, ani: ani.api, budi: budi.api };
+  const nameOf = (id: string) => Object.entries(ids).find(([, v]) => v === id)![0];
   {
-    const before = { ani: await hubSideBalance("ani"), budi: await hubSideBalance("budi") };
+    const r1 = await latest();
+    const recipient = nameOf(r1.recipientId);
+    const [payer, missing] = Object.keys(ids).filter((n) => n !== recipient) as [string, string];
+    const before = { [payer]: await hubSideBalance(payer) };
     await citraApi.call("POST", "/round/open");
-    log("round 1 attempt 1 open, budi will not pay");
-    const noBudi = [agents.citra, mk("ani", ani.api, true)];
-    await until("ani locked", async () => (await latest()).contributions.some((c) => c.memberId === ani.memberId && c.status === "locked"), noBudi);
-    log("ani's share is locked; cancelling the round");
+    log(`round 1 attempt 1 open, recipient ${recipient}, ${missing} will not pay`);
+    const partial = [mk(recipient, apis[recipient]!, true), mk(payer, apis[payer]!, true)];
+    await until(`${payer} locked`, async () => (await latest()).contributions.some((c) => c.memberId === ids[payer] && c.status === "locked"), partial);
+    log(`${payer}'s share is locked; cancelling the round`);
     await citraApi.call("POST", "/round/cancel");
-    await until("round cancelled", async () => (await circle()).rounds.some((r) => r.number === 1 && r.attempt === 1 && r.status === "cancelled"), noBudi);
+    await until("round cancelled", async () => (await circle()).rounds.some((r) => r.number === 1 && r.attempt === 1 && r.status === "cancelled"), partial);
     const c = await circle();
     const r = c.rounds.find((x) => x.number === 1 && x.attempt === 1)!;
     await sleep(2000);
-    const after = { ani: await hubSideBalance("ani"), budi: await hubSideBalance("budi") };
-    log(`ani ${fmt(before.ani)} -> ${fmt(after.ani)} (refunded: ${before.ani === after.ani})`);
-    steps.push({ step: "round1_attempt1_cancelled", contributions: r.contributions, balances: { before: { ani: before.ani.toString() }, after: { ani: after.ani.toString() } }, aniRefunded: before.ani === after.ani });
-    if (before.ani !== after.ani) throw new Error("ani was not refunded");
+    const after = await hubSideBalance(payer);
+    const refunded = before[payer] === after;
+    log(`${payer} ${fmt(before[payer]!)} -> ${fmt(after)} (refunded: ${refunded})`);
+    steps.push({ step: "round1_attempt1_cancelled", recipient, payer, missing, contributions: r.contributions, balances: { before: before[payer]!.toString(), after: after.toString() }, refunded });
+    if (!refunded) throw new Error(`${payer} was not refunded`);
   }
 
   // ---- Rounds 1 (attempt 2), 2 and 3: everyone pays, each settles to its recipient.
   for (const n of [1, 2, 3]) {
     const r0 = await latest();
-    const recipientName = Object.entries({ citra: created.memberId, ani: ani.memberId, budi: budi.memberId }).find(([, id]) => id === r0.recipientId)![0];
+    const recipientName = nameOf(r0.recipientId);
     const before = await hubSideBalance(recipientName);
     await citraApi.call("POST", "/round/open");
     log(`round ${n} attempt ${r0.attempt} open, recipient ${recipientName}`);

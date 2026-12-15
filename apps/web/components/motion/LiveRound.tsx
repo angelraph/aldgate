@@ -29,7 +29,7 @@ export function LiveRound() {
   const [tick, setTick] = useState(0);
   const step = steps[si]!;
   const cancelled = step.step.includes("cancel");
-  const recipient = cancelled ? "Citra" : cap(step.recipient);
+  const recipient = cap(step.recipient);
   const payers = step.contributions;
   // Timeline per step: tick 0 idle, then one payer per tick tries to lock,
   // then the outcome. A payer whose recorded status is "lapsed" never locks.

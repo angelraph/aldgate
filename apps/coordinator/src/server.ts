@@ -15,7 +15,9 @@ import rateLimit from "@fastify/rate-limit";
 import { z } from "zod";
 import { TESTNET_RUSD, fromHexQuantity, type FiberScript } from "@aldgate/fiber";
 import { openDb } from "./db.js";
-import { Vault } from "./crypto.js";
+import { Vault, newId } from "./crypto.js";
+import { events as eventsTable, surveys } from "./schema.js";
+import { sql } from "drizzle-orm";
 import { AppError, Service, type Actor, type InvoiceInspector } from "./service.js";
 
 export function hubInspector(url: string): InvoiceInspector {
@@ -138,6 +140,56 @@ export async function buildServer(opts: {
 
   app.post<{ Params: { code: string } }>("/invites/:code/join", async (req, reply) =>
     ok(reply, await service.joinCircle(req.params.code, memberInput.parse(req.body))));
+
+  // Public numbers for the website's live counters, computed from the ledger.
+  app.get("/stats", async (_req, reply) => {
+    const rows = await db
+      .select({ type: eventsTable.type, n: sql<number>`count(*)::int` })
+      .from(eventsTable)
+      .groupBy(eventsTable.type);
+    const n = (t: string) => rows.find((r) => r.type === t)?.n ?? 0;
+    const settle = await db.execute(sql`
+      select percentile_cont(0.5) within group (order by extract(epoch from s.at - o.at)) as med
+      from events s join events o on o.circle_id = s.circle_id and o.type = 'round_opened'
+        and (o.payload->>'round') = (s.payload->>'round')
+        and o.seq = (select max(seq) from events x where x.circle_id = s.circle_id and x.type = 'round_opened' and x.seq < s.seq)
+      where s.type = 'round_settled'`);
+    const med = Number((settle as unknown as { rows?: { med: number | null }[] }).rows?.[0]?.med ?? 0);
+    return reply.header("cache-control", "public, max-age=3").send({
+      roundsSettled: n("round_settled"),
+      sharesSettled: n("share_settled"),
+      sharesRefunded: n("share_refunded"),
+      ledgerEvents: rows.reduce((a, r) => a + r.n, 0),
+      medianSettleSeconds: Math.round(med * 10) / 10,
+    });
+  });
+
+  const surveyInput = z.object({
+    role: z.enum(["member", "treasurer", "never", "other"]),
+    groups: z.enum(["0", "1", "2-3", "4+"]),
+    share: z.enum(["<100k", "100-500k", "500k-1m", ">1m"]),
+    problems: z.array(z.enum(["treasurer_ran", "late_payers", "early_winner_quit", "record_disputes", "cash_hassle", "none"])).max(6),
+    wouldUse: z.number().int().min(1).max(5),
+    worry: z.string().max(400).optional(),
+    region: z.string().max(60).optional(),
+  });
+  app.post("/survey", { config: { rateLimit: { max: 5, timeWindow: "1 hour" } } }, async (req, reply) => {
+    const answers = surveyInput.parse(req.body);
+    await db.insert(surveys).values({ id: newId("sv"), answers });
+    return reply.status(201).send({ ok: true });
+  });
+  app.get("/survey/summary", async (_req, reply) => {
+    const rows = await db.select({ answers: surveys.answers }).from(surveys);
+    const count = (k: string) => {
+      const m: Record<string, number> = {};
+      for (const r of rows) {
+        const v = (r.answers as Record<string, unknown>)[k];
+        for (const x of Array.isArray(v) ? v : [v]) m[String(x)] = (m[String(x)] ?? 0) + 1;
+      }
+      return m;
+    };
+    return reply.send({ responses: rows.length, role: count("role"), problems: count("problems"), wouldUse: count("wouldUse") });
+  });
 
   app.get("/me", async (req, reply) => {
     const a = await actor(req);
