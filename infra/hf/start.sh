@@ -49,7 +49,7 @@ rpc_ok 8227 && echo "[start] hub RPC is up" || echo "[start] hub RPC not up yet,
 run_coordinator() {
   cd "$APP/apps/coordinator" || return
   while true; do
-    PORT=7860 HOST=0.0.0.0 DATA_DIR="$STATE/coordinator" \
+    PORT="${PORT:-7860}" HOST=0.0.0.0 DATA_DIR="$STATE/coordinator" \
     HUB_RPC_URL="http://127.0.0.1:8227" ASSET="${ASSET:-ckb}" \
     WEB_ORIGIN="${WEB_ORIGIN:-https://aldgate-five.vercel.app,http://localhost:3000,http://localhost:3100}" \
     PLATFORM_FEES=on JIT_INBOUND=on \
@@ -70,7 +70,9 @@ stop() {
   kill "$BACKUP" 2>/dev/null
   pkill -TERM -f "tsx src/server.ts" 2>/dev/null
   pkill -TERM -x fnn 2>/dev/null
-  for i in $(seq 1 20); do pgrep -x fnn >/dev/null || break; sleep 1; done
+  # Hosts give about 30 s after SIGTERM; leave most of it for the upload.
+  for i in $(seq 1 8); do pgrep -x fnn >/dev/null || break; sleep 1; done
+  pkill -KILL -x fnn 2>/dev/null
   rm -f "$STATE/.stopping"
   $PERSIST backup --final || true
   exit 0

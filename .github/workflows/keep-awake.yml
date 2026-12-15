@@ -1,10 +1,10 @@
-# A free Hugging Face Space sleeps after 48 hours without visitors.
-# Visit the Aldgate API every 4 hours so it stays up for judges.
-# Set the repository variable ALDGATE_API_URL to the Space URL.
+# The free Render plan sleeps after 15 minutes without visitors.
+# Visit the Aldgate API every 10 minutes so it stays up for judges.
+# Set the repository variable ALDGATE_API_URL to the service URL.
 name: keep-awake
 on:
   schedule:
-    - cron: "17 */4 * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 jobs:
   ping:
