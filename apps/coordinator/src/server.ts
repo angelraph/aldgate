@@ -108,7 +108,10 @@ export async function buildServer(opts: {
     inspector: opts.hubRpcUrl ? hubInspector(opts.hubRpcUrl) : undefined,
     witness: witnessOn ? hubWitness(opts.hubRpcUrl!) : undefined,
     attestor: witnessOn ? new Attestor(opts.attestorSecret ?? opts.secret) : undefined,
-    feeNode: opts.hubRpcUrl && opts.fees ? await rpcFeeNode(opts.hubRpcUrl, asset) : undefined,
+    // A hub that is down at boot must not stop the API from serving; fees resume on the next start.
+    feeNode: opts.hubRpcUrl && opts.fees
+      ? await rpcFeeNode(opts.hubRpcUrl, asset).catch((e) => { console.error(`fee node unavailable: ${(e as Error).message}`); return undefined; })
+      : undefined,
     liquidity: opts.hubRpcUrl && opts.jitInbound ? hubLiquidity(opts.hubRpcUrl, asset) : undefined,
     cancelMarginMs: opts.cancelMarginMs,
     asset,

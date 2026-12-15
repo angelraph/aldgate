@@ -43,8 +43,12 @@ rpc_ok() {
   curl -fsS -m 3 -H 'content-type: application/json' \
     -d '{"jsonrpc":"2.0","id":1,"method":"node_info","params":[]}' "http://127.0.0.1:$1" >/dev/null 2>&1
 }
-for i in $(seq 1 90); do rpc_ok 8227 && break; sleep 2; done
-rpc_ok 8227 && echo "[start] hub RPC is up" || echo "[start] hub RPC not up yet, starting coordinator anyway"
+if [ -f "$STATE/nodes/hub/config.yml" ]; then
+  for i in $(seq 1 60); do rpc_ok 8227 && break; sleep 2; done
+  rpc_ok 8227 && echo "[start] hub RPC is up" || echo "[start] hub RPC not up yet, starting coordinator anyway"
+else
+  echo "[start] no hub node, starting coordinator without nodes"
+fi
 
 run_coordinator() {
   cd "$APP/apps/coordinator" || return

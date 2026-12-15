@@ -19,6 +19,10 @@ from pathlib import Path
 from huggingface_hub import HfApi, hf_hub_download
 from huggingface_hub.utils import EntryNotFoundError, RepositoryNotFoundError
 
+# A token pasted into a dashboard often carries a stray space or newline.
+if os.environ.get("HF_TOKEN"):
+    os.environ["HF_TOKEN"] = os.environ["HF_TOKEN"].strip()
+
 STATE = Path(os.environ.get("STATE_DIR", Path.home() / "state"))
 FILE = "state.tar.gz"
 SKIP_NAMES = {"node.log", ".stopping", "LOCK", ".restored", ".last"}
@@ -72,7 +76,13 @@ def restore() -> int:
     try:
         path = hf_hub_download(repo_id(), FILE, repo_type="dataset", force_download=True)
     except Exception as e:  # noqa: BLE001 - bad token, no repo, network: start without nodes
-        print(f"[persist] RESTORE FAILED ({e.__class__.__name__}): {str(e).splitlines()[0][:200]}")
+        cause = e.__cause__ or e.__context__ or e
+        print(f"[persist] RESTORE FAILED ({cause.__class__.__name__}): {' '.join(str(cause).split())[:300]}")
+        print(f"[persist] repo={repo_id()} token_set={bool(os.environ.get('HF_TOKEN'))} token_len={len(os.environ.get('HF_TOKEN', '').strip())}")
+        try:
+            print(f"[persist] token belongs to: {HfApi().whoami()['name']}")
+        except Exception as w:  # noqa: BLE001
+            print(f"[persist] token check failed: {' '.join(str(w).split())[:200]}")
         print("[persist] check the HF_TOKEN setting; nodes will not start and nothing will be backed up")
         return 1
     STATE.mkdir(parents=True, exist_ok=True)
