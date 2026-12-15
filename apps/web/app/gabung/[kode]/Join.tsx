@@ -6,7 +6,7 @@ import { L, useT } from "@/lib/lang";
 import { API, PUBKEY, api, formatAmount, randomHex32, saveSession, sessionFor } from "@/lib/app";
 import { NodeKeyField, Offline } from "@/components/app/Bits";
 
-type Invite = { id: string; name: string; status: string; shareIdr: string; shareBase: string; size: number; joined: number; orderMode: string; keyMode: string; guarantee: boolean; windowSeconds: number; treasurer: string };
+type Invite = { id: string; name: string; status: string; shareIdr: string; shareBase: string; size: number; joined: number; orderMode: string; keyMode: string; guarantee: boolean; windowSeconds: number; treasurer: string; asset?: string };
 
 const rp = (n: string) => "Rp" + Number(n).toLocaleString("id-ID");
 
@@ -57,7 +57,7 @@ export function Join() {
       <Offline />
       {inv && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Fact v={rp(inv.shareIdr)} id="setoran" en="share" sub={formatAmount(inv.shareBase, "")} />
+          <Fact v={rp(inv.shareIdr)} id="setoran" en="share" sub={formatAmount(inv.shareBase, inv.asset ?? "CKB")} />
           <Fact v={rp(String(Number(inv.shareIdr) * (inv.size - 1)))} id="pot per putaran" en="pot per round" />
           <Fact v={order} id="urutan" en="order" />
           <Fact v={inv.guarantee ? t("ya", "yes") : t("tidak", "no")} id="jaminan bergulir" en="rolling guarantee" />

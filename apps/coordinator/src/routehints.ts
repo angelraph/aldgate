@@ -32,9 +32,10 @@ export function registerRouteHints(app: FastifyInstance, hubRpcUrl: string) {
     return hints;
   };
 
-  app.post("/route/hints", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req) => {
+  app.post("/route/hints", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req, reply) => {
     const { invoice } = z.object({ invoice: z.string().min(10).max(2000) }).parse(req.body);
-    const parsed = await rpc<{ invoice: { data: { attrs: Record<string, unknown>[] } } }>(hubRpcUrl, "parse_invoice", { invoice });
+    const parsed = await rpc<{ invoice: { data: { attrs: Record<string, unknown>[] } } }>(hubRpcUrl, "parse_invoice", { invoice }).catch(() => null);
+    if (!parsed) return reply.status(400).send({ error: "invoice", message: "That is not a Fiber invoice." });
     const payee = parsed.invoice.data.attrs.find((a) => "payee_public_key" in a)?.payee_public_key as string | undefined;
     return { hints: payee ? await hintsFor(payee) : [] };
   });

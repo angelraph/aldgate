@@ -28,6 +28,12 @@ const HEADROOM_CKB = 100;
 
 const ckb = (hex?: string | null) => (hex ? Number(BigInt(hex)) / 1e8 : 0);
 const fmt = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+const stateLabel = (s: string, lang: string) => {
+  const u = s.toUpperCase();
+  if (u.includes("READY")) return lang === "en" ? "ready" : "siap";
+  if (u.includes("CLOS") || u.includes("SHUTDOWN")) return lang === "en" ? "closing" : "ditutup";
+  return lang === "en" ? "opening" : "sedang dibuka";
+};
 
 async function onChainCkb(lock: { code_hash: string; hash_type: string; args: string }) {
   const r = await fetch(CKB_RPC, {
@@ -62,6 +68,7 @@ export function Wallet() {
     const n = currentNode();
     const m = sdkNow();
     if (!n || !m) return;
+    await ensureHub(n).catch(() => undefined);
     const [i, p, c] = await Promise.all([n.nodeInfo(), n.listPeers(), n.listChannels({})]);
     setPeers(p.peers.length);
     setChannels(c.channels);
@@ -251,32 +258,36 @@ export function Wallet() {
                   {CHAIN === "mainnet"
                     ? <L id="Kirim CKB dari bursa atau dompetmu ke alamat ini. Ini uangmu sendiri; kuncinya hanya ada di perangkat ini."
                       en="Send CKB from an exchange or your wallet to this address. It is your own money; the key exists only on this device." />
-                    : <><L id="Isi gratis dari" en="Fill it for free from the" />{" "}
-                      <a href="https://faucet.nervos.org/" target="_blank" rel="noreferrer" className="font-semibold text-jade underline"><L id="faucet testnet Nervos" en="Nervos testnet faucet" /></a>.</>}
+                    : <>{ready.length === 0
+                      ? (lang === "en" ? "The button below fills it for you. You can also use the " : "Tombol di bawah mengisinya untukmu. Bisa juga lewat ")
+                      : (lang === "en" ? "To add more, use the " : "Untuk menambah saldo, pakai ")}
+                      <a href="https://faucet.nervos.org/" target="_blank" rel="noreferrer" className="font-semibold text-jade underline">{lang === "en" ? "Nervos testnet faucet" : "faucet testnet Nervos"}</a>.</>}
                 </p>
               </div>
             </div>
           </div>
 
           <div className="card p-5">
-            <p className="eyebrow text-jade"><L id="Langkah 2" en="Step 2" /></p>
-            <h3 className="mt-1 text-lg font-bold"><L id="Buka jalur pembayaran ke hub Aldgate" en="Open a payment channel to the Aldgate hub" /></h3>
-            <p className="mt-1 text-sm text-muted">
+            <p className="eyebrow text-jade"><L id="Langkah 2" en="Step 2" />{ready.length > 0 && <span className="ml-2 rounded-full bg-jade px-2 py-0.5 text-[10px] text-white"><L id="selesai" en="done" /></span>}</p>
+            <h3 className="mt-1 text-lg font-bold">{ready.length > 0
+              ? <L id="Jalur pembayaran ke hub Aldgate sudah siap" en="Your payment channel to the Aldgate hub is ready" />
+              : <L id="Buka jalur pembayaran ke hub Aldgate" en="Open a payment channel to the Aldgate hub" />}</h3>
+            {ready.length === 0 && <p className="mt-1 text-sm text-muted">
               <L id={`Kunci ${CHANNEL_CKB} CKB di channel. Ini titipan, bukan biaya: tutup kapan saja dan semuanya kembali kecuali ongkos transaksi kecil.`}
                 en={`Lock ${CHANNEL_CKB} CKB in a channel. It is a deposit, not a fee: close it any time and it all comes back except a small transaction fee.`} />
-            </p>
+            </p>}
             {channels.length > 0 && (
               <ul className="mt-4 space-y-2 text-sm">
                 {channels.map((c) => (
                   <li key={c.channel_id} className="flex flex-wrap justify-between gap-2 rounded-2xl bg-mist/60 px-4 py-3">
                     <span className="hash">{c.channel_id.slice(0, 14)}…</span>
-                    <span>{String(c.state.state_name)}</span>
+                    <span>{stateLabel(String(c.state.state_name), lang)}</span>
                     <span className="font-semibold">{fmt(ckb(c.local_balance))} CKB</span>
                   </li>
                 ))}
               </ul>
             )}
-            {CHAIN === "testnet" && API && (
+            {CHAIN === "testnet" && API && (ready.length === 0 || topupMsg) && (
               <div className="mt-4 rounded-2xl bg-mist/60 p-4 text-sm">
                 <p className="font-semibold"><L id="Cara tercepat di testnet" en="Fastest way on testnet" /></p>
                 <p className="mt-1 text-muted"><L id="Aldgate mengirim cadangan channel ke dompetmu, lalu hub membuka channel dan mengirim 200 CKB uji lewat Fiber. Tanpa captcha, sekitar 2 menit." en="Aldgate sends your wallet its channel reserve, then the hub opens a channel and sends 200 test CKB over Fiber. No captcha, about 2 minutes." /></p>
@@ -286,10 +297,12 @@ export function Wallet() {
                 {topupMsg && <p className="mt-2">{topupMsg}</p>}
               </div>
             )}
+            {ready.length === 0 && <>
             <button onClick={openChannel} disabled={busy === "channel" || !canOpen} className="btn btn-primary mt-4 disabled:opacity-40">
               {busy === "channel" ? <L id="Membuka…" en="Opening…" /> : <L id={`Buka channel ${CHANNEL_CKB} CKB`} en={`Open a ${CHANNEL_CKB} CKB channel`} />}
             </button>
             {!canOpen && <p className="mt-2 text-xs text-muted"><L id={`Butuh minimal ${CHANNEL_CKB + HEADROOM_CKB} CKB di alamat isi saldo.`} en={`Needs at least ${CHANNEL_CKB + HEADROOM_CKB} CKB at the top-up address.`} /></p>}
+            </>}
             {err && <p className="mt-2 text-sm text-signal">{err}</p>}
           </div>
 

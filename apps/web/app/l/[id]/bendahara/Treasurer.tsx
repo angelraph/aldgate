@@ -65,7 +65,10 @@ export function Treasurer() {
       <div>
         <p className="eyebrow text-jade"><L id="Bendahara" en="Treasurer" /> · <span className="hash">{circle.id}</span></p>
         <h1 className="mt-2 text-4xl font-bold tracking-tight">{circle.name}</h1>
-        <p className="mt-2 text-muted"><L id="Kamu mengatur jadwal. Uangnya tidak pernah lewat kamu." en="You run the schedule. The money never passes through you." /> <StatusPill s={circle.status} /></p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <p className="text-muted"><L id="Kamu mengatur jadwal. Uangnya tidak pernah lewat kamu." en="You run the schedule. The money never passes through you." /></p>
+          <StatusPill s={circle.status} />
+        </div>
       </div>
 
       {circle.status === "forming" && (

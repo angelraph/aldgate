@@ -146,8 +146,41 @@ export async function ensureHub(n: BrowserNode): Promise<void> {
   if (!net?.hubPubkey) return;
   const want = net.hubPubkey.replace(/^0x/, "");
   const peers = (await n.listPeers()).peers;
-  if (peers.some((p) => String(p.pubkey).replace(/^0x/, "") === want)) return;
-  await connectHub(n).catch(() => undefined);
+  if (!peers.some((p) => String(p.pubkey).replace(/^0x/, "") === want)) {
+    await connectHub(n).catch(() => undefined);
+    return;
+  }
+  await resyncStuck(n, want).catch(() => undefined);
+}
+
+// After a page reload the browser and the hub can disagree about a channel
+// that was still opening (one side waits for signatures, the other for
+// "ready"). Reconnecting makes both sides replay the handshake, which settles
+// it. Only done once a channel has been stuck for a full minute, and at most
+// once a minute.
+const stuckSince = new Map<string, number>();
+let lastResync = 0;
+async function resyncStuck(n: BrowserNode, hub: string) {
+  const now = Date.now();
+  const chans = (await n.listChannels({})).channels as { channel_id: string; pubkey?: string; state: { state_name: unknown } }[];
+  let stuck = false;
+  for (const c of chans) {
+    const s = String(c.state.state_name).toUpperCase();
+    const opening = s.startsWith("AWAITING") || s.startsWith("NEGOTIATING") || s.includes("COLLABORATING") || s.includes("SIGNING");
+    const toHub = !c.pubkey || String(c.pubkey).replace(/^0x/, "") === hub;
+    if (!opening || !toHub) {
+      stuckSince.delete(c.channel_id);
+      continue;
+    }
+    const since = stuckSince.get(c.channel_id) ?? now;
+    stuckSince.set(c.channel_id, since);
+    if (now - since > 60_000) stuck = true;
+  }
+  if (!stuck || now - lastResync < 60_000) return;
+  lastResync = now;
+  await n.disconnectPeer({ pubkey: `0x${hub}` } as Parameters<typeof n.disconnectPeer>[0]).catch(() => undefined);
+  await new Promise((r) => setTimeout(r, 1500));
+  await connectHub(n);
 }
 
 export const isReady =(c: { state: { state_name: unknown } }) => ["ChannelReady", "CHANNEL_READY"].includes(String(c.state.state_name));

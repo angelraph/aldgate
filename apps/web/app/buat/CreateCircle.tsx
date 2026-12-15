@@ -54,7 +54,14 @@ export function CreateCircle() {
     return out;
   }, [first, size, every, win]);
 
-  const canCreate = !!API && me.trim().length > 0 && phone.replace(/\D/g, "").length >= 8 && PUBKEY.test(nodeKey) && !busy;
+  const missing = !me.trim()
+    ? t("Tulis namamu dulu.", "Type your name first.")
+    : phone.replace(/\D/g, "").length < 8
+      ? t("Tulis nomor HP-mu (minimal 8 angka). Dipakai untuk pengingat WhatsApp.", "Type your phone number (8 digits or more). It is used for WhatsApp reminders.")
+      : !PUBKEY.test(nodeKey)
+        ? t("Nyalakan dompet browser atau tempel kunci publik node Fiber-mu.", "Start your browser wallet or paste your Fiber node public key.")
+        : "";
+  const canCreate = !!API && !missing && !busy;
   const create = async () => {
     setErr("");
     setBusy(true);
@@ -153,9 +160,10 @@ export function CreateCircle() {
             </button>
             <Link href="/coba" className="btn btn-ghost flex-1"><L id="Coba putaran latihan" en="Try a practice round" /></Link>
           </div>
+          {API && missing && !err && <p className="mt-3 text-sm text-muted">{missing}</p>}
           {!API && (
             <p className="mt-3 text-xs text-muted">
-              <L id="Membuat arisan sungguhan butuh server testnet Aldgate dan node Fiber di ponselmu. Keduanya sedang disiapkan; sementara itu, coba putaran latihan." en="Creating a real circle needs the Aldgate testnet server and a Fiber node on your phone. Both are being set up; meanwhile, try a practice round." />
+              <L id="Server Aldgate tidak terjangkau saat ini. Sementara itu, coba putaran latihan." en="The Aldgate server cannot be reached right now. Meanwhile, try a practice round." />
             </p>
           )}
         </div>

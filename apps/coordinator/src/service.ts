@@ -1561,6 +1561,7 @@ export class Service {
       guarantee: circle.guarantee,
       windowSeconds: circle.windowSeconds,
       treasurer: list.find((m) => m.isTreasurer)?.displayName ?? "",
+      asset: this.opts.assetSymbol ?? (this.opts.asset === null ? "CKB" : "RUSD"),
     };
   }
 

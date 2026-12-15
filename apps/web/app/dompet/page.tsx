@@ -4,7 +4,7 @@ import { Wallet } from "./Wallet";
 
 export const metadata: Metadata = {
   title: "Dompet Fiber",
-  description: "Node Fiber sungguhan yang berjalan di browsermu, dibuka dengan passkey. Tanpa frasa rahasia.",
+  description: "Node Fiber sungguhan yang berjalan di browsermu, dibuka dengan passkey atau kata sandi. Tanpa frasa rahasia.",
 };
 
 export default function Page() {
@@ -16,8 +16,8 @@ export default function Page() {
       </h1>
       <p className="mt-4 max-w-2xl text-lg text-muted">
         <L
-          id="Bukan dompet titipan. Halaman ini menjalankan node Fiber testnet sungguhan di tab ini. Kuncinya dibuka dengan passkey dan tidak pernah meninggalkan perangkatmu."
-          en="Not a custodial wallet. This page runs a real Fiber testnet node inside this tab. Its keys open with a passkey and never leave your device."
+          id="Bukan dompet titipan. Halaman ini menjalankan node Fiber sungguhan di tab ini. Kuncinya dibuka dengan passkey atau kata sandimu dan tidak pernah meninggalkan perangkatmu."
+          en="Not a custodial wallet. This page runs a real Fiber node inside this tab. Its keys open with your passkey or password and never leave your device."
         />
       </p>
       <div className="mt-10">
