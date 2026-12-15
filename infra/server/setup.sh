@@ -140,7 +140,69 @@ $HOST {
 }
 EOF
 
+# backups: every 30 minutes, tar the node folders (keys, store, config) into
+# /root/backups and keep the last 48 (one day). Logs and lock files are skipped.
+# If /root/.hf-token exists (put there by hand, chmod 600), the newest backup is
+# also uploaded to the private HF dataset angelraph/aldgate-state.
+mkdir -p /root/backups
+chmod 700 /root/backups
+cat > /usr/local/bin/aldgate-backup <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+NODES=/opt/aldgate/infra/nodes
+DEST=/root/backups
+KEEP=48
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+out="$DEST/nodes-$stamp.tar.gz"
+tar -czf "$out.part" -C "$NODES" \
+  --exclude='node.log' --exclude='*.log' --exclude='LOCK' --exclude='LOG' --exclude='LOG.old*' \
+  --warning=no-file-changed --warning=no-file-removed \
+  hub ani budi citra || [ $? -eq 1 ]
+mv "$out.part" "$out"
+chmod 600 "$out"
+ls -1t "$DEST"/nodes-*.tar.gz | tail -n +$((KEEP + 1)) | xargs -r rm -f
+echo "backup $out ($(du -h "$out" | cut -f1))"
+if [ -s /root/.hf-token ] && [ -x /opt/aldgate-hf/bin/hf ]; then
+  HF_TOKEN="$(tr -d '[:space:]' < /root/.hf-token)" timeout 600 /opt/aldgate-hf/bin/hf upload \
+    angelraph/aldgate-state "$out" latest/nodes.tar.gz --repo-type dataset \
+    --commit-message "backup $stamp" >/dev/null \
+    && echo "uploaded to HF" || echo "HF upload failed"
+fi
+EOF
+chmod 755 /usr/local/bin/aldgate-backup
+# The HF client is installed only once someone has put a token on the server.
+if [ -s /root/.hf-token ] && [ ! -x /opt/aldgate-hf/bin/hf ]; then
+  apt-get install -y python3-venv
+  python3 -m venv /opt/aldgate-hf
+  /opt/aldgate-hf/bin/pip install -q "huggingface_hub>=0.30"
+fi
+
+cat > /etc/systemd/system/aldgate-backup.service <<EOF
+[Unit]
+Description=Aldgate node state backup
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/local/bin/aldgate-backup
+EOF
+
+cat > /etc/systemd/system/aldgate-backup.timer <<EOF
+[Unit]
+Description=Back up Aldgate node state every 30 minutes
+
+[Timer]
+OnCalendar=*:00/30
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target
+EOF
+
 systemctl daemon-reload
+systemctl enable --now aldgate-backup.timer
 for n in hub ani budi citra; do systemctl enable --now "aldgate-node@$n"; done
 sleep 8
 systemctl enable --now aldgate-coordinator

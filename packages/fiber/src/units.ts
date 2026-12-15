@@ -47,14 +47,19 @@ export function fromHexQuantity(hex: string): bigint {
  */
 export const REFERENCE_IDR_PER_RUSD = 16_500n;
 
+/** One whole token in base units, for a token with this many decimals (CKB and RUSD 8, USDI 6). */
+export function unitFor(decimals: number): bigint {
+  return 10n ** BigInt(decimals);
+}
+
 /** Base units to whole Rupiah, rounded down. */
-export function baseToIdr(base: bigint, idrPerRusd: bigint = REFERENCE_IDR_PER_RUSD): bigint {
-  return (base * idrPerRusd) / RUSD_UNIT;
+export function baseToIdr(base: bigint, idrPerRusd: bigint = REFERENCE_IDR_PER_RUSD, unit: bigint = RUSD_UNIT): bigint {
+  return (base * idrPerRusd) / unit;
 }
 
 /** Whole Rupiah to base units, rounded up so a member never underpays their share. */
-export function idrToBase(idr: bigint, idrPerRusd: bigint = REFERENCE_IDR_PER_RUSD): bigint {
-  const numerator = idr * RUSD_UNIT;
+export function idrToBase(idr: bigint, idrPerRusd: bigint = REFERENCE_IDR_PER_RUSD, unit: bigint = RUSD_UNIT): bigint {
+  const numerator = idr * unit;
   return (numerator + idrPerRusd - 1n) / idrPerRusd;
 }
 

@@ -4,7 +4,9 @@
 //   DATABASE_URL         Postgres; without it PGlite stores data in DATA_DIR
 //   DATA_DIR             default ./data
 //   HUB_RPC_URL          hub node RPC used to read invoices (parse_invoice)
-//   ASSET                "rusd" (default) or "ckb"
+//   ALDGATE_CHAIN        "testnet" (default) or "mainnet"
+//   ASSET                "ckb", "rusd" (testnet) or "usdi" (mainnet)
+//   HUB_WSS              public websocket address of the hub, for browser wallets
 //   PORT                 default 8787
 //   WEB_ORIGIN           allowed CORS origin(s), comma separated
 //   HUB_WITNESS          "off" to skip the hub lock check (default on with HUB_RPC_URL)
@@ -17,7 +19,7 @@ import cors from "@fastify/cors";
 import websocket from "@fastify/websocket";
 import rateLimit from "@fastify/rate-limit";
 import { z } from "zod";
-import { TESTNET_RUSD, fromHexQuantity, type FiberScript } from "@aldgate/fiber";
+import { assetInfo, fromHexQuantity, network, parseChain, setChain, type AssetName, type FiberScript } from "@aldgate/fiber";
 import { openDb } from "./db.js";
 import { Vault, newId } from "./crypto.js";
 import { events as eventsTable, surveys } from "./schema.js";
@@ -81,7 +83,10 @@ export async function buildServer(opts: {
   databaseUrl?: string;
   dataDir?: string;
   hubRpcUrl?: string;
-  asset?: "rusd" | "ckb";
+  asset?: AssetName;
+  chain?: "testnet" | "mainnet";
+  /** Public websocket address of the hub that browser wallets open channels to. */
+  hubWss?: string;
   webOrigin?: string;
   sweepMs?: number;
   logger?: boolean;
@@ -98,7 +103,9 @@ export async function buildServer(opts: {
 }) {
   const { db, close } = await openDb({ url: opts.databaseUrl, dataDir: opts.dataDir });
   const subscribers = new Map<string, Set<(msg: string) => void>>();
-  const asset = opts.asset === "ckb" ? null : TESTNET_RUSD;
+  if (opts.chain) setChain(opts.chain);
+  const info = assetInfo(opts.asset ?? (network().chain === "mainnet" ? "ckb" : "rusd"));
+  const asset = info.script;
   // The hub that forwards every share is the second witness, and (in the
   // demo) also Aldgate's own node that invoices the platform fee.
   const witnessOn = opts.hubRpcUrl && opts.witness !== false;
@@ -115,6 +122,8 @@ export async function buildServer(opts: {
     liquidity: opts.hubRpcUrl && opts.jitInbound ? hubLiquidity(opts.hubRpcUrl, asset) : undefined,
     cancelMarginMs: opts.cancelMarginMs,
     asset,
+    assetSymbol: info.symbol,
+    assetDecimals: info.decimals,
     notify: (circleId, kind, data) => {
       const msg = JSON.stringify({ circleId, kind, ...data, at: new Date().toISOString() });
       for (const send of subscribers.get(circleId) ?? []) send(msg);
@@ -150,7 +159,31 @@ export async function buildServer(opts: {
     stallName: z.string().max(40).optional(),
   });
 
-  app.get("/health", async () => ({ ok: true, asset: opts.asset ?? "rusd" }));
+  app.get("/health", async () => ({ ok: true, chain: network().chain, asset: info.name }));
+
+  // What a browser wallet needs to join this Aldgate network.
+  let hubPubkey: string | null = null;
+  app.get("/network", async (_req, reply) => {
+    if (!hubPubkey && opts.hubRpcUrl) {
+      hubPubkey = await fetch(opts.hubRpcUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "node_info", params: [] }),
+      })
+        .then((r) => r.json() as Promise<{ result?: { pubkey?: string; node_id?: string } }>)
+        .then((j) => j.result?.pubkey ?? j.result?.node_id ?? null)
+        .catch(() => null);
+    }
+    const n = network();
+    return reply.header("cache-control", "public, max-age=60").send({
+      chain: n.chain,
+      currency: n.currency,
+      asset: { name: info.name, symbol: info.symbol, decimals: info.decimals, script: info.script },
+      hubWss: opts.hubWss ?? null,
+      hubPubkey,
+      explorer: n.explorer,
+    });
+  });
 
   app.post("/circles", async (req, reply) => {
     const b = z.object({
@@ -383,7 +416,9 @@ if (isMain) {
     databaseUrl: process.env.DATABASE_URL,
     dataDir: process.env.DATA_DIR ?? "./data",
     hubRpcUrl: process.env.HUB_RPC_URL,
-    asset: (process.env.ASSET as "rusd" | "ckb") ?? "rusd",
+    chain: parseChain(process.env.ALDGATE_CHAIN),
+    asset: process.env.ASSET as AssetName | undefined,
+    hubWss: process.env.HUB_WSS,
     webOrigin: process.env.WEB_ORIGIN,
     witness: process.env.HUB_WITNESS !== "off",
     attestorSecret: process.env.ATTESTOR_SECRET,

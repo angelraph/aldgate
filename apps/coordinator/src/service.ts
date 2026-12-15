@@ -32,6 +32,8 @@ import {
   newPreimage,
   newSeed,
   idrToBase,
+  unitFor,
+  network,
   assertWindowFits,
   preimageMatches,
   sha256Hex,
@@ -74,6 +76,9 @@ export interface ServiceOptions {
   inspector?: InvoiceInspector;
   /** Asset every share is paid in. null means plain CKB (used by the local spike). */
   asset: FiberScript | null;
+  /** Display symbol and decimals of the asset (CKB and RUSD 8, USDI 6). */
+  assetSymbol?: string;
+  assetDecimals?: number;
   now?: () => Date;
   notify?: Notify;
   /** Cancel a short round this long before the window closes. */
@@ -182,10 +187,11 @@ export class Service {
     const memberId = newId("m");
     const phone = normalisePhone(input.treasurer.phone);
     const { token, tokenHash } = this.issueToken(memberId);
-    const shareBase = idrToBase(input.shareIdr);
+    const unit = unitFor(this.opts.assetDecimals ?? 8);
+    const shareBase = idrToBase(input.shareIdr, undefined, unit);
     const keyMode = input.keyMode ?? "payer";
     const guarantee = input.guarantee ?? false;
-    const feeBase = this.opts.feeNode && input.feeIdr && input.feeIdr > 0n ? idrToBase(input.feeIdr) : 0n;
+    const feeBase = this.opts.feeNode && input.feeIdr && input.feeIdr > 0n ? idrToBase(input.feeIdr, undefined, unit) : 0n;
 
     await this.db.transaction(async (tx) => {
       await tx.insert(circles).values({
@@ -1380,7 +1386,9 @@ export class Service {
       currentRoundId: current?.id ?? null,
       attestor: this.opts.attestor?.publicKeyHex ?? null,
       inviteCode: viewer?.isTreasurer && viewer.circleId === circleId ? circle.inviteCode : undefined,
-      asset: this.opts.asset === null ? "CKB" : "RUSD",
+      asset: this.opts.assetSymbol ?? (this.opts.asset === null ? "CKB" : "RUSD"),
+      decimals: this.opts.assetDecimals ?? 8,
+      chain: network().chain,
       bidding: circle.bidRound !== null
         ? {
           round: circle.bidRound,
