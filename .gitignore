@@ -12,3 +12,7 @@ infra/nodes/*/
 coverage
 infra/nodes/*.log
 apps/coordinator/data/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.vercel

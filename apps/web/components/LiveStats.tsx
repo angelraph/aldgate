@@ -1,0 +1,111 @@
+"use client";
+
+// Stripe-style live numbers. When the Aldgate coordinator is reachable the
+// numbers come from it and update every few seconds. Otherwise we show the last
+// recorded testnet run and say so plainly.
+
+import { useEffect, useRef, useState } from "react";
+import { L } from "@/lib/lang";
+
+export interface Stats {
+  roundsSettled: number;
+  sharesSettled: number;
+  sharesRefunded: number;
+  ledgerEvents: number;
+  medianSettleSeconds: number;
+}
+
+const API = process.env.NEXT_PUBLIC_API_URL;
+
+export function LiveStats({ recorded, dark = false }: { recorded: Stats & { recordedAt: string }; dark?: boolean }) {
+  const [stats, setStats] = useState<Stats>(recorded);
+  const [live, setLive] = useState(false);
+
+  useEffect(() => {
+    if (!API) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const r = await fetch(`${API}/stats`, { cache: "no-store" });
+        if (!r.ok) throw new Error();
+        const s = (await r.json()) as Stats;
+        if (!stop) {
+          setStats(s);
+          setLive(true);
+        }
+      } catch {
+        if (!stop) setLive(false);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 5000);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, []);
+
+  const items = [
+    { v: stats.roundsSettled, id: "Putaran lunas", en: "Rounds settled" },
+    { v: stats.sharesSettled, id: "Setoran sampai ke penerima", en: "Shares delivered" },
+    { v: stats.sharesRefunded, id: "Setoran dikembalikan utuh", en: "Shares refunded in full" },
+    { v: stats.medianSettleSeconds, id: "Detik dari buka sampai lunas", en: "Seconds, open to settled", suffix: "s" },
+  ];
+
+  return (
+    <div>
+      <div className={`grid grid-cols-2 gap-px overflow-hidden rounded-3xl md:grid-cols-4 ${dark ? "bg-line-dark" : "bg-line"}`}>
+        {items.map((it) => (
+          <div key={it.en} className={`p-5 sm:p-7 ${dark ? "bg-ink-2" : "bg-white"}`}>
+            <p className={`font-mono text-4xl font-bold tabular-nums sm:text-5xl ${dark ? "text-white" : ""}`}>
+              <CountUp to={it.v} />
+              {it.suffix ?? ""}
+            </p>
+            <p className={`mt-2 text-sm ${dark ? "text-muted-dark" : "text-muted"}`}>
+              <L id={it.id} en={it.en} />
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className={`mt-3 flex items-center gap-2 text-xs ${dark ? "text-muted-dark" : "text-muted"}`}>
+        <span className={`inline-block h-1.5 w-1.5 rounded-full ${live ? "animate-pulse-dot bg-jade-bright" : "bg-brass"}`} />
+        {live ? (
+          <L id="Langsung dari node Aldgate di CKB testnet" en="Live from the Aldgate nodes on CKB testnet" />
+        ) : (
+          <L
+            id={`Rekaman testnet terakhir, ${new Date(recorded.recordedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`}
+            en={`Last recorded testnet run, ${new Date(recorded.recordedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`}
+          />
+        )}
+      </p>
+    </div>
+  );
+}
+
+function CountUp({ to }: { to: number }) {
+  const [v, setV] = useState(0);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e?.isIntersecting) return;
+      const start = performance.now();
+      const from = 0;
+      const step = (t: number) => {
+        const k = Math.min(1, (t - start) / 900);
+        setV(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      io.disconnect();
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [to]);
+  return <span ref={ref}>{Number.isInteger(to) ? Math.round(v) : v.toFixed(1)}</span>;
+}

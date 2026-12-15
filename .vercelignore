@@ -1,0 +1,6 @@
+infra/bin
+infra/nodes
+**/node_modules
+**/.next
+apps/coordinator/data
+docs/*.mp4
