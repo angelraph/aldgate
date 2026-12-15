@@ -116,8 +116,17 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir =
     if (amount <= 0n || amount > GIFT_BASE) return reply.status(400).send({ error: "amount", message: `Ask for at most ${GIFT_BASE / CKB} CKB.` });
     given.set(norm(pubkey), Date.now());
     try {
-      const sent = await rpc<{ payment_hash: string; status: string }>(hubRpcUrl, "send_payment", { invoice });
-      return { status: sent.status, paymentHash: sent.payment_hash };
+      // A channel that just opened needs a little time before the hub's
+      // router sees it; keep trying for a minute instead of failing the member.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const sent = await rpc<{ payment_hash: string; status: string }>(hubRpcUrl, "send_payment", { invoice });
+          return { status: sent.status, paymentHash: sent.payment_hash };
+        } catch (e) {
+          if (attempt >= 12 || !/path|route/i.test((e as Error).message)) throw e;
+          await new Promise((r) => setTimeout(r, 5000));
+        }
+      }
     } catch (e) {
       given.delete(norm(pubkey));
       return reply.status(502).send({ error: "payment", message: (e as Error).message });
