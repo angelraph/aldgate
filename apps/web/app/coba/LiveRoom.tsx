@@ -133,7 +133,7 @@ export function LiveRoom() {
             {room.phase === "waiting_you" && !room.youPaid && (
               <button disabled={busy} onClick={pay} className="btn btn-primary mt-4 h-12 w-full text-base"><L id="Bayar setoranku" en="Pay my share" /></button>
             )}
-            {done && <a href={`/verifikasi`} className="mt-4 inline-block text-sm font-semibold text-jade underline"><L id={`Periksa catatannya: ${room.circleId}`} en={`Check its record: ${room.circleId}`} /></a>}
+            {done && <a href={`/l/${room.circleId}`} className="mt-4 inline-block text-sm font-semibold text-jade underline"><L id="Buka arisan ini: setiap setoran, kunci, dan catatannya" en="Open this circle: every share, key and record" /></a>}
           </div>
           <div className="rounded-2xl bg-ink p-4 text-sm text-white/80">
             <p className="eyebrow mb-2 text-white/50"><L id="Yang terjadi" en="What happened" /></p>

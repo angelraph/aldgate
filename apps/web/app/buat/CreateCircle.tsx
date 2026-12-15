@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 // Start a circle. The form builds the whole plan live: pot, fee, the collection
 // window that fits Fiber's 14 day hold limit, the round calendar and the
@@ -7,13 +7,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { L, useT } from "@/lib/lang";
-
-const API = process.env.NEXT_PUBLIC_API_URL;
+import { API, PUBKEY, api, randomHex32, saveSession } from "@/lib/app";
+import { NodeKeyField } from "@/components/app/Bits";
 const rp = (n: number) => "Rp" + Math.round(n).toLocaleString("id-ID");
 
 export function CreateCircle() {
   const t = useT();
+  const router = useRouter();
+  const [me, setMe] = useState("");
+  const [phone, setPhone] = useState("");
+  const [nodeKey, setNodeKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
   const [name, setName] = useState("Arisan RT 05");
   const [share, setShare] = useState(500_000);
   const [size, setSize] = useState(10);
@@ -46,6 +53,30 @@ export function CreateCircle() {
     }
     return out;
   }, [first, size, every, win]);
+
+  const canCreate = !!API && me.trim().length > 0 && phone.replace(/\D/g, "").length >= 8 && PUBKEY.test(nodeKey) && !busy;
+  const create = async () => {
+    setErr("");
+    setBusy(true);
+    try {
+      const r = await api<{ circleId: string; memberId: string; token: string }>("POST", "/circles", {
+        name: name.trim(),
+        shareIdr: String(share),
+        size,
+        orderMode: order,
+        windowSeconds: win * 86400,
+        keyMode: "payer",
+        guarantee: order !== "lelang",
+        feeIdr: "1000",
+        treasurer: { displayName: me.trim(), phone, nodePubkey: nodeKey.toLowerCase(), joinNonce: randomHex32() },
+      });
+      saveSession({ circleId: r.circleId, memberId: r.memberId, token: r.token, name: me.trim(), circleName: name.trim(), treasurer: true });
+      router.push(`/l/${r.circleId}/bendahara`);
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  };
 
   const fmt = (d: Date) => d.toLocaleDateString(t("id-ID", "en-GB"), { day: "numeric", month: "short", year: "numeric" });
   const invite = t(
@@ -88,7 +119,7 @@ export function CreateCircle() {
       <div className="space-y-4">
         <div className="rounded-3xl bg-forest p-6 text-white sm:p-8">
           <p className="eyebrow text-brass"><L id="Rencana arisanmu" en="Your circle's plan" /></p>
-          <p className="mt-3 text-2xl font-bold">{name || "…"}</p>
+          <p className="mt-3 text-2xl font-bold">{name || "â€¦"}</p>
           <div className="mt-5 grid grid-cols-3 gap-3">
             <Stat v={rp(pot)} id="pot per putaran" en="pot per round" />
             <Stat v={rp(fee)} id="biaya Aldgate" en="Aldgate fee" />
@@ -107,8 +138,17 @@ export function CreateCircle() {
         <div className="card p-6">
           <p className="eyebrow text-muted"><L id="Pesan undangan WhatsApp" en="WhatsApp invite message" /></p>
           <div className="mt-3 rounded-2xl rounded-tr-sm bg-[#d9fdd3] p-4 text-sm leading-relaxed">{invite}</div>
+          <div className="mt-5 space-y-4 border-t border-line pt-5">
+            <p className="font-semibold"><L id="Kamu, sebagai bendahara" en="You, as treasurer" /></p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input value={me} onChange={(e) => setMe(e.target.value.slice(0, 40))} placeholder={t("Namamu", "Your name")} aria-label={t("Namamu", "Your name")} className="h-12 rounded-2xl border border-line bg-paper px-4 outline-none focus:border-jade" />
+              <input value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 24))} placeholder="0812…" inputMode="tel" aria-label={t("Nomor HP", "Phone")} className="h-12 rounded-2xl border border-line bg-paper px-4 outline-none focus:border-jade" />
+            </div>
+            <NodeKeyField value={nodeKey} onChange={setNodeKey} />
+          </div>
+          {err && <p className="mt-3 text-sm text-signal">{err}</p>}
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-            <button disabled={!API} className="btn btn-primary flex-1 disabled:cursor-not-allowed disabled:opacity-50">
+            <button disabled={!canCreate} onClick={create} className="btn btn-primary flex-1 disabled:cursor-not-allowed disabled:opacity-50">
               <L id="Buat di CKB testnet" en="Create on CKB testnet" />
             </button>
             <Link href="/coba" className="btn btn-ghost flex-1"><L id="Coba putaran latihan" en="Try a practice round" /></Link>

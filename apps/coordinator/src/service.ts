@@ -1424,6 +1424,9 @@ export class Service {
             receiverStatus: c.receiverStatus,
             hasInvoice: !!c.invoice,
             keyRevealed: !!c.preimageEnc,
+            // Once settled, the key is public anyway (the payer's node saw it);
+            // publishing it lets anyone check sha256(preimage) == paymentHash.
+            preimage: c.status === "settled" && c.preimageEnc ? this.vault.open(c.preimageEnc) : null,
           })),
         fees: feeRows.filter((f) => f.roundId === r.id).map((f) => ({ memberId: f.memberId, paymentHash: f.paymentHash, amountBase: f.amountBase.toString(), status: f.status })),
       })),
