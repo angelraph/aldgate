@@ -291,6 +291,16 @@ export class MemberAgent {
         if (mine.contribution.paymentHash) await this.reportPayment(mine.contribution.id, mine.contribution.paymentHash);
         if (mine.contribution.canReveal) await this.revealIfAttested(me.circle, mine.contribution.id, mine.contribution.paymentHash!, current);
       }
+      // Once a round settles it is no longer "mine", so close out the payer
+      // side of earlier shares (Inflight -> Success) from the circle view.
+      for (const r of rounds) {
+        if (r === current) continue;
+        for (const c of r.contributions) {
+          if (c.memberId === me.memberId && c.status === "settled" && c.paymentHash && c.payerStatus !== "Success") {
+            await this.reportPayment(c.id, c.paymentHash);
+          }
+        }
+      }
       if ((this.opts.autoFee ?? this.opts.autoPay) && mine?.fee) await this.payFee(mine.fee);
       if (this.opts.autoGuarantee ?? this.opts.autoPay) await this.payGuarantees();
       await this.reportGuaranteePayments(me.memberId, me.circle.guarantees ?? []);

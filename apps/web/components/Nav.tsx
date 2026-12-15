@@ -63,6 +63,12 @@ export function Nav() {
             <div className="hidden sm:block">
               <LangToggle dark />
             </div>
+            <Link
+              href="/saya"
+              className={`hidden rounded-full px-3 py-1.5 text-sm transition md:inline-block ${path === "/saya" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
+            >
+              <L id="Arisanku" en="My circles" />
+            </Link>
             <Link href="/coba" className="btn hidden h-10 bg-jade-glow px-4 text-sm text-forest hover:bg-white sm:inline-flex">
               <L id="Coba 2 menit" en="Try it in 2 min" />
             </Link>
@@ -83,7 +89,7 @@ export function Nav() {
         {open && (
           <div className="wrap animate-rise pb-6 lg:hidden">
             <div className="grid gap-1 border-t border-white/10 pt-4 text-white">
-              {[...NAV, { href: "/tentang", id: "Tentang", en: "About" }, { href: "/kabar", id: "Kabar", en: "Changelog" }].map((n) => (
+              {[...NAV, { href: "/saya", id: "Arisanku", en: "My circles" }, { href: "/tentang", id: "Tentang", en: "About" },{ href: "/kabar", id: "Kabar", en: "Changelog" }].map((n) => (
                 <Link key={n.href} href={n.href} className="rounded-xl px-3 py-3 text-lg font-semibold hover:bg-white/5">
                   <L id={n.id} en={n.en} />
                 </Link>
