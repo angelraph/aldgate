@@ -2,6 +2,7 @@ import Link from "next/link";
 import { L } from "@/lib/lang";
 import { Calculator } from "@/components/Calculator";
 import { LiveStats } from "@/components/LiveStats";
+import { MAINNET } from "@/lib/chain";
 import { Ribbons } from "@/components/motion/Ribbons";
 import { HashTicker } from "@/components/motion/HashTicker";
 import { LandingBelow, type FeedItem } from "./LandingBelow";
@@ -36,7 +37,9 @@ export default function Home() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-jade-glow opacity-70" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-jade-glow" />
               </span>
-              <L id="Berjalan di CKB testnet lewat Fiber Network" en="Running on CKB testnet over Fiber Network" /> →
+              {MAINNET
+                ? <L id="CKB mainnet lewat Fiber Network. Bukti lengkap di testnet" en="On CKB mainnet over Fiber Network. Full proof on testnet" />
+                : <L id="Berjalan di CKB testnet lewat Fiber Network" en="Running on CKB testnet over Fiber Network" />} →
             </Link>
             <h1 className="display mt-6 text-[14vw] sm:text-7xl lg:text-[5.8rem]">
               <L

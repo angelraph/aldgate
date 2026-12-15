@@ -16,7 +16,8 @@ export type BrowserNode = InstanceType<Sdk["FiberBrowserNode"]>;
 export type NodeInfo = Awaited<ReturnType<BrowserNode["nodeInfo"]>>;
 
 export const WALLET_ID = "aldgate-wallet";
-export const CHAIN: "testnet" | "mainnet" = process.env.NEXT_PUBLIC_CHAIN === "mainnet" ? "mainnet" : "testnet";
+export { CHAIN } from "./chain";
+import { CHAIN } from "./chain";
 
 /** What the Aldgate server says about its network: the hub to open a channel with, and the asset. */
 export type NetworkInfo = {

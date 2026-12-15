@@ -35,7 +35,7 @@ export function Offline() {
   if (API) return null;
   return (
     <div className="rounded-2xl border border-brass/40 bg-[#fbf3e2] p-4 text-sm">
-      <L id="Server testnet Aldgate belum terhubung ke situs ini, jadi layar ini belum bisa memuat data. Semua yang lain di situs ini bisa dicoba sekarang." en="The Aldgate testnet server is not connected to this site yet, so this screen cannot load data. Everything else on the site works now." />{" "}
+      <L id="Server Aldgate belum terhubung ke situs ini, jadi layar ini belum bisa memuat data. Semua yang lain di situs ini bisa dicoba sekarang." en="The Aldgate server is not connected to this site yet, so this screen cannot load data. Everything else on the site works now." />{" "}
       <Link href="/coba" className="font-semibold text-jade underline"><L id="Coba putaran latihan" en="Try a practice round" /></Link>
     </div>
   );

@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 // Start a circle. The form builds the whole plan live: pot, fee, the collection
 // window that fits Fiber's 14 day hold limit, the round calendar and the
-// WhatsApp invite. Creating it for real needs the Aldgate testnet server and a
+// WhatsApp invite. Creating it for real needs the Aldgate server and a
 // member node; until that is connected the button says so plainly.
 
 import { useEffect, useMemo, useState } from "react";
@@ -11,7 +11,13 @@ import { useRouter } from "next/navigation";
 import { L, useT } from "@/lib/lang";
 import { API, PUBKEY, api, randomHex32, saveSession } from "@/lib/app";
 import { NodeKeyField } from "@/components/app/Bits";
-const rp = (n: number) => "Rp" + Math.round(n).toLocaleString("id-ID");
+import { IDR_PER_TOKEN, MAINNET, SITE } from "@/lib/chain";
+const rupiah = (n: number) => "Rp" + Math.round(n).toLocaleString("id-ID");
+// Mainnet is real money, so amounts show in CKB and stay small.
+const rp = (n: number) => (MAINNET ? `${(n / IDR_PER_TOKEN).toLocaleString("en-US", { maximumFractionDigits: 2 })} CKB` : rupiah(n));
+const SHARE = MAINNET
+  ? { min: IDR_PER_TOKEN, max: IDR_PER_TOKEN * 20, step: IDR_PER_TOKEN, start: IDR_PER_TOKEN * 2, size: 3 }
+  : { min: 50_000, max: 5_000_000, step: 50_000, start: 500_000, size: 10 };
 
 export function CreateCircle() {
   const t = useT();
@@ -22,8 +28,8 @@ export function CreateCircle() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [name, setName] = useState("Arisan RT 05");
-  const [share, setShare] = useState(500_000);
-  const [size, setSize] = useState(10);
+  const [share, setShare] = useState(SHARE.start);
+  const [size, setSize] = useState(SHARE.size);
   const [order, setOrder] = useState<"kocok" | "fixed" | "lelang">("kocok");
   const [every, setEvery] = useState<"week" | "month">("month");
   const [windowDays, setWindowDays] = useState(7);
@@ -38,7 +44,7 @@ export function CreateCircle() {
   const maxWindow = every === "week" ? 6 : 13;
   const win = Math.min(windowDays, maxWindow);
   const pot = share * (size - 1);
-  const fee = 1000 * (size - 1);
+  const fee = MAINNET ? 0 : 1000 * (size - 1);
 
   const rounds = useMemo(() => {
     const out: { n: number; open: Date; meet: Date }[] = [];
@@ -74,7 +80,7 @@ export function CreateCircle() {
         windowSeconds: win * 86400,
         keyMode: "payer",
         guarantee: order !== "lelang",
-        feeIdr: "1000",
+        feeIdr: MAINNET ? "0" : "1000",
         // Rounds then open by themselves, one window before each meeting.
         cadence: every,
         firstMeetAt: new Date(first + "T19:00:00").toISOString(),
@@ -90,8 +96,8 @@ export function CreateCircle() {
 
   const fmt = (d: Date) => d.toLocaleDateString(t("id-ID", "en-GB"), { day: "numeric", month: "short", year: "numeric" });
   const invite = t(
-    `Yuk ikut *${name}* di Aldgate. ${size} orang, setor ${rp(share)} per ${every === "week" ? "minggu" : "bulan"}, kumpul pertama ${fmt(rounds[0]!.meet)}. Uangnya tidak dipegang siapa pun: setoran terkunci untuk penerima giliran, lunas bersama atau kembali bersama. Gabung di sini: https://aldgate-five.vercel.app/gabung/XXXX-XXXX`,
-    `Join *${name}* on Aldgate. ${size} people, ${rp(share)} per ${every}, first meet-up ${fmt(rounds[0]!.meet)}. Nobody holds the money: each share is locked for whoever's turn it is, and settles together or refunds together. Join here: https://aldgate-five.vercel.app/gabung/XXXX-XXXX`,
+    `Yuk ikut *${name}* di Aldgate. ${size} orang, setor ${rp(share)} per ${every === "week" ? "minggu" : "bulan"}, kumpul pertama ${fmt(rounds[0]!.meet)}. Uangnya tidak dipegang siapa pun: setoran terkunci untuk penerima giliran, lunas bersama atau kembali bersama. Gabung di sini: ${SITE}/gabung/XXXX-XXXX`,
+    `Join *${name}* on Aldgate. ${size} people, ${rp(share)} per ${every}, first meet-up ${fmt(rounds[0]!.meet)}. Nobody holds the money: each share is locked for whoever's turn it is, and settles together or refunds together. Join here: ${SITE}/gabung/XXXX-XXXX`,
   );
 
   return (
@@ -101,7 +107,7 @@ export function CreateCircle() {
           <input value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} className="h-12 w-full rounded-2xl border border-line bg-paper px-4 outline-none focus:border-jade" />
         </Field>
         <Field id="Setoran per orang" en="Share per person" value={rp(share)}>
-          <input type="range" min={50_000} max={5_000_000} step={50_000} value={share} onChange={(e) => setShare(Number(e.target.value))} className="w-full accent-[var(--color-jade)]" />
+          <input type="range" min={SHARE.min} max={SHARE.max} step={SHARE.step} value={share} onChange={(e) => setShare(Number(e.target.value))} className="w-full accent-[var(--color-jade)]" />
         </Field>
         <Field id="Jumlah anggota" en="Members" value={String(size)}>
           <input type="range" min={3} max={30} value={size} onChange={(e) => setSize(Number(e.target.value))} className="w-full accent-[var(--color-jade)]" />
@@ -133,7 +139,7 @@ export function CreateCircle() {
           <div className="mt-5 grid grid-cols-3 gap-3">
             <Stat v={rp(pot)} id="pot per putaran" en="pot per round" />
             <Stat v={rp(fee)} id="biaya Aldgate" en="Aldgate fee" />
-            <Stat v="Rp0" id="dipegang bendahara" en="held by treasurer" />
+            <Stat v={MAINNET ? "0 CKB" : "Rp0"} id="dipegang bendahara" en="held by treasurer" />
           </div>
           <div className="mt-6 max-h-56 overflow-auto rounded-2xl bg-white/5">
             {rounds.map((r) => (
@@ -159,7 +165,7 @@ export function CreateCircle() {
           {err && <p className="mt-3 text-sm text-signal">{err}</p>}
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
             <button disabled={!canCreate} onClick={create} className="btn btn-primary flex-1 disabled:cursor-not-allowed disabled:opacity-50">
-              <L id="Buat di CKB testnet" en="Create on CKB testnet" />
+              {MAINNET ? <L id="Buat di CKB mainnet" en="Create on CKB mainnet" /> : <L id="Buat di CKB testnet" en="Create on CKB testnet" />}
             </button>
             <Link href="/coba" className="btn btn-ghost flex-1"><L id="Coba putaran latihan" en="Try a practice round" /></Link>
           </div>

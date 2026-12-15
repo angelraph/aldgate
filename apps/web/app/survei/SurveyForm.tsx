@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { L, useT } from "@/lib/lang";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+import { TESTNET_API as API } from "@/lib/chain";
 const QUEUE = "aldgate-survey-queue";
 
 type Answers = {

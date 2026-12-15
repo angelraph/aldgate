@@ -6,7 +6,8 @@
 
 Aldgate is an arisan (a rotating savings circle) that runs on Fiber Network hold invoices. Every member's share is locked for the person whose turn it is. When the last share arrives, all of them settle at once. If anyone is missing when the window closes, every share goes back to the person who paid it. Nobody, not the treasurer and not us, ever holds the pot.
 
-Live site: https://aldgate-five.vercel.app
+Live site: https://aldgate-five.vercel.app (testnet, free test CKB)
+Mainnet site: https://aldgate-mainnet.vercel.app (real CKB, small amounts, your own wallet)
 
 ## Why this matters
 
@@ -85,7 +86,7 @@ Live on testnet: the hold invoice circle with refunds and retries, payer held ke
 
 **Hosted coordinator.** Live. A small VPS runs four testnet Fiber nodes and the coordinator at https://91-90-80-176.sslip.io, with backups every 30 minutes and an uptime check. `infra/server/setup.sh` builds the same server from scratch, and `infra/server/deploy.sh` updates it.
 
-**Mainnet.** The code is ready and a mainnet hub and coordinator run beside the testnet ones (https://mainnet.91-90-80-176.sslip.io). Mainnet money only ever sits in the member's own browser wallet and in channels that close back to an address the owner types in. We have not run a paid mainnet round yet; it needs the hub funded first.
+**Mainnet.** The code is ready and a mainnet hub and coordinator run beside the testnet ones (https://mainnet.91-90-80-176.sslip.io). The mainnet site, https://aldgate-mainnet.vercel.app, is the same app built for mainnet: amounts in CKB, no platform fee, and a Testnet and Mainnet switch in the menu. Mainnet money only ever sits in the member's own browser wallet and in channels that close back to an address the owner types in. We have not run a paid mainnet round yet; it needs the hub funded first.
 
 **Shares in RUSD.** Waiting. The RUSD faucet has been broken since 4 December and our mint on Stable++ is queued. Switching Aldgate to RUSD is one setting (`ASSET=rusd`) and uses the same code.
 

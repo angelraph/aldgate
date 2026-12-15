@@ -15,7 +15,7 @@ export interface Stats {
   medianSettleSeconds: number;
 }
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+import { TESTNET_API as API } from "@/lib/chain";
 
 export function LiveStats({ recorded, dark = false }: { recorded: Stats & { recordedAt: string }; dark?: boolean }) {
   const [stats, setStats] = useState<Stats>(recorded);

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { L } from "@/lib/lang";
@@ -6,7 +6,7 @@ import { evidence } from "@/lib/evidence";
 import { checkAttestations, checkChain, checkSeedAndDraws, type AttestationRow, type ChainRow, type DrawRow, type LedgerEvent } from "@/lib/verify";
 
 type Source = { circleId: string; events: LedgerEvent[] };
-const API = process.env.NEXT_PUBLIC_API_URL;
+import { TESTNET_API as API } from "@/lib/chain";
 
 export function Verifier() {
   const recorded: Source = useMemo(

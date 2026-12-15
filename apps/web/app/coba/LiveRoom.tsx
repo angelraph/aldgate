@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { L } from "@/lib/lang";
 import { RoomReplay } from "./RoomReplay";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+import { TESTNET_API as API } from "@/lib/chain";
 
 type Contribution = { memberId: string; status: string; paymentHash: string | null; amountBase: string };
 type Round = { number: number; attempt: number; status: string; recipientId: string; contributions: Contribution[] };

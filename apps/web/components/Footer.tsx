@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { L } from "@/lib/lang";
 import { Wordmark } from "./Logo";
+import { MAINNET } from "@/lib/chain";
 
 const COLS = [
   {
@@ -72,10 +73,17 @@ export function Footer() {
       </div>
       <div className="wrap relative flex flex-col gap-2 border-t border-white/10 py-6 text-xs text-muted-dark sm:flex-row sm:justify-between">
         <span>
-          <L
-            id="Prototipe hackathon di CKB testnet. Belum ada uang sungguhan."
-            en="Hackathon prototype on CKB testnet. No real money yet."
-          />
+          {MAINNET ? (
+            <L
+              id="Prototipe hackathon di CKB mainnet. Pakai jumlah kecil; uangmu hanya ada di dompetmu sendiri dan bisa ditarik kapan saja."
+              en="Hackathon prototype on CKB mainnet. Use small amounts; your money only sits in your own wallet and can be withdrawn any time."
+            />
+          ) : (
+            <L
+              id="Prototipe hackathon di CKB testnet. Belum ada uang sungguhan. Versi mainnet ada di aldgate-mainnet.vercel.app."
+              en="Hackathon prototype on CKB testnet. No real money here. The mainnet version is at aldgate-mainnet.vercel.app."
+            />
+          )}
         </span>
         <span>Fiber Network · Nervos CKB · 2026</span>
       </div>

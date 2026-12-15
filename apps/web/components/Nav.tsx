@@ -5,6 +5,19 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { L, LangToggle } from "@/lib/lang";
 import { Wordmark } from "./Logo";
+import { MAINNET, OTHER_SITE } from "@/lib/chain";
+
+/** Testnet | Mainnet. Each network is its own copy of the site. */
+export function NetSwitch() {
+  const on = "rounded-full px-2.5 py-1 font-semibold";
+  return (
+    <div className="flex items-center rounded-full border border-white/15 p-0.5 text-xs" aria-label="Network">
+      {MAINNET
+        ? <><a href={OTHER_SITE} className={`${on} text-white/60 hover:text-white`}>Testnet</a><span className={`${on} bg-brass text-forest`}>Mainnet</span></>
+        : <><span className={`${on} bg-white/15 text-white`}>Testnet</span><a href={OTHER_SITE} className={`${on} text-white/60 hover:text-white`}>Mainnet</a></>}
+    </div>
+  );
+}
 
 export const NAV = [
   { href: "/cara-kerja", id: "Cara kerja", en: "How it works" },
@@ -34,7 +47,9 @@ export function Nav() {
         className="block border-b border-white/5 bg-[#020a06] py-2 text-center text-[13px] text-white/70 transition hover:text-white"
       >
         <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse-dot rounded-full bg-jade-bright align-middle" />
-        <L id="Berjalan di CKB testnet lewat Fiber Network. Lihat buktinya" en="Running on CKB testnet over Fiber Network. See the proof" />
+        {MAINNET
+          ? <L id="CKB mainnet: CKB sungguhan, hanya di dompetmu sendiri. Bukti testnet ada di sini" en="CKB mainnet: real CKB, kept only in your own wallet. The testnet proof is here" />
+          : <L id="Berjalan di CKB testnet lewat Fiber Network. Lihat buktinya" en="Running on CKB testnet over Fiber Network. See the proof" />}
         <span aria-hidden> →</span>
       </Link>
       <header
@@ -60,6 +75,9 @@ export function Nav() {
             ))}
           </div>
           <div className="flex items-center gap-2">
+            <div className="hidden md:block">
+              <NetSwitch />
+            </div>
             <div className="hidden sm:block">
               <LangToggle dark />
             </div>
@@ -94,8 +112,9 @@ export function Nav() {
                   <L id={n.id} en={n.en} />
                 </Link>
               ))}
-              <div className="mt-3 flex items-center justify-between px-3">
+              <div className="mt-3 flex items-center justify-between gap-2 px-3">
                 <LangToggle dark />
+                <NetSwitch />
                 <Link href="/coba" className="btn h-11 bg-jade-glow text-sm text-forest">
                   <L id="Coba 2 menit" en="Try it in 2 min" />
                 </Link>

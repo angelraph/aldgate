@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { MAINNET } from "@/lib/chain";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Aldgate · Arisan tanpa pegang uang",
-    short_name: "Aldgate",
+    name: MAINNET ? "Aldgate Mainnet · Arisan tanpa pegang uang" : "Aldgate · Arisan tanpa pegang uang",
+    short_name: MAINNET ? "Aldgate Main" : "Aldgate",
     description: "Arisan di Fiber Network. Setoran terkunci untuk penerima giliran, lunas bersama atau kembali bersama. Tidak ada yang memegang uang.",
     lang: "id",
     start_url: "/saya",
