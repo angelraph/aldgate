@@ -6,7 +6,7 @@
 
 import { API, api, sessions } from "@/lib/app";
 
-export type PushState = "unsupported" | "denied" | "off" | "on";
+export type PushState = "unsupported" | "denied" | "off" | "waiting" | "on";
 
 export function pushSupported() {
   return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -35,8 +35,13 @@ const b64 = (s: string) => {
 /** Ask permission, subscribe, and tell the coordinator for every saved circle. */
 export async function enablePush(): Promise<PushState> {
   if (!pushSupported() || !API) return "unsupported";
-  const perm = await Notification.requestPermission();
-  if (perm !== "granted") return perm === "denied" ? "denied" : "off";
+  // Chrome may show the question quietly (a bell in the address bar) and never
+  // answer if it is ignored. Stop waiting after 25 s so the button is usable again.
+  const perm = await Promise.race([
+    Notification.requestPermission(),
+    new Promise<NotificationPermission>((r) => setTimeout(() => r(Notification.permission), 25_000)),
+  ]);
+  if (perm !== "granted") return perm === "denied" ? "denied" : "waiting";
   const reg = (await navigator.serviceWorker.getRegistration("/")) ?? (await navigator.serviceWorker.register("/sw.js", { scope: "/" }));
   await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();

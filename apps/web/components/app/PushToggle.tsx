@@ -42,7 +42,10 @@ export function PushToggle({ token }: { token: string }) {
       {s === "denied" && (
         <p className="mt-2 text-muted"><L id="Notifikasi diblokir. Izinkan lewat ikon gembok di bilah alamat." en="Alerts are blocked. Allow them from the lock icon in the address bar." /></p>
       )}
-      {s === "off" && (
+      {s === "waiting" && (
+        <p className="mt-2 text-muted"><L id="Browser belum menjawab. Cari ikon lonceng di bilah alamat, pilih Izinkan, lalu tekan tombol ini lagi." en="The browser has not answered yet. Look for the bell icon in the address bar, choose Allow, then press this button again." /></p>
+      )}
+      {(s === "off" || s === "waiting") && (
         <button
           disabled={busy}
           onClick={async () => {
