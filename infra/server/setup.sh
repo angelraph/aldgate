@@ -47,6 +47,8 @@ netfilter-persistent save
 
 # app user and code
 id "$USER_NAME" >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin "$USER_NAME"
+# The checkout is owned by the aldgate user; let root pull it too.
+git config --global --get-all safe.directory | grep -qx "$APP" || git config --global --add safe.directory "$APP"
 if [ ! -d "$APP/.git" ]; then git clone https://github.com/angelraph/aldgate.git "$APP"; else git -C "$APP" pull --ff-only; fi
 chown -R "$USER_NAME:$USER_NAME" "$APP"
 sudo -u "$USER_NAME" bash -c "cd $APP && corepack pnpm install --frozen-lockfile"

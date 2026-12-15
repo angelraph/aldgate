@@ -124,4 +124,14 @@ export async function connectHub(n: BrowserNode, fallbackPeer?: string): Promise
   throw new Error("The hub did not answer");
 }
 
-export const isReady = (c: { state: { state_name: unknown } }) => ["ChannelReady", "CHANNEL_READY"].includes(String(c.state.state_name));
+/** Reconnect to the hub if the link dropped (sleep, network change, server restart). Cheap when connected. */
+export async function ensureHub(n: BrowserNode): Promise<void> {
+  const net = await aldgateNetwork();
+  if (!net?.hubPubkey) return;
+  const want = net.hubPubkey.replace(/^0x/, "");
+  const peers = (await n.listPeers()).peers;
+  if (peers.some((p) => String(p.pubkey).replace(/^0x/, "") === want)) return;
+  await connectHub(n).catch(() => undefined);
+}
+
+export const isReady =(c: { state: { state_name: unknown } }) => ["ChannelReady", "CHANNEL_READY"].includes(String(c.state.state_name));

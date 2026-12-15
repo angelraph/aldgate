@@ -62,6 +62,7 @@ export function NodeGate({ compact = false }: { compact?: boolean }) {
       </p>
       {usePassword && (
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password"
+          onKeyDown={(e) => { if (e.key === "Enter" && phase !== "starting") go(); }}
           placeholder={lang === "en" ? "Wallet password" : "Kata sandi dompet"}
           className="mt-3 h-11 w-full rounded-2xl border border-line bg-paper px-4 text-sm outline-none focus:border-jade" />
       )}

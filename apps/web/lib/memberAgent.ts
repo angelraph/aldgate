@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CoordinatorApi, MemberAgent, type AgentClient, type KeyStore } from "@aldgate/fiber";
 import { API, sessions, type Session } from "./app";
-import { aldgateNetwork, currentNode, useBrowserNode } from "./browserNode";
+import { aldgateNetwork, currentNode, ensureHub, useBrowserNode } from "./browserNode";
 
 /** Payer keys live in this browser only. Losing them just means the round refunds. */
 class LocalKeys implements KeyStore {
@@ -56,6 +56,8 @@ type AgentOptionsAsset = ConstructorParameters<typeof MemberAgent>[0]["asset"];
 export async function stepAll() {
   const net = await aldgateNetwork();
   const asset = (net?.asset.script ?? null) as AgentOptionsAsset;
+  const n = currentNode();
+  if (n && sessions().length) await ensureHub(n).catch(() => undefined);
   for (const s of sessions()) {
     const a = agentFor(s, asset);
     if (!a) return;

@@ -80,7 +80,15 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir =
       }
     }
     const last = openedAt.get(norm(pubkey));
-    if (last && Date.now() - last < 2 * 60_000) return { status: "opening" };
+    if (last && Date.now() - last < 2 * 60_000) {
+      // An open that left no channel after 40 s went into a dead session (the
+      // browser slept or reloaded). Drop it so the browser's reconnect is fresh.
+      if (Date.now() - last > 40_000) {
+        await rpc(hubRpcUrl, "disconnect_peer", { pubkey: `0x${norm(pubkey)}` }).catch(() => undefined);
+        openedAt.delete(norm(pubkey)); // the next poll, after the browser reconnects, opens again
+      }
+      return { status: "opening" };
+    }
     const d = new Date().toISOString().slice(0, 10);
     if (d !== day) { day = d; today = 0; }
     if (today >= DAILY_CAP) return reply.status(429).send({ error: "cap", message: "Today's test top-ups are used up. Try the Nervos faucet, or come back tomorrow." });

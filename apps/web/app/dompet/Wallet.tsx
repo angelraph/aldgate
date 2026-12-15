@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { L, useLang } from "@/lib/lang";
-import { CHAIN, aldgateNetwork, connectHub, isReady, sdkNow, stopNode, useBrowserNode, currentNode, type NetworkInfo } from "@/lib/browserNode";
+import { CHAIN, aldgateNetwork, connectHub, ensureHub, isReady, sdkNow, stopNode, useBrowserNode, currentNode, type NetworkInfo } from "@/lib/browserNode";
 import { addressToScript } from "@/lib/ckbAddress";
 import { API } from "@/lib/app";
 import { useAgents } from "@/lib/memberAgent";
@@ -138,10 +138,11 @@ export function Wallet() {
           : (lang === "en" ? "Step 2 of 2: the hub is opening a channel to you (about 1 to 2 minutes on testnet)…" : "Langkah 2 dari 2: hub sedang membuka channel ke kamu (sekitar 1 sampai 2 menit di testnet)…"));
         await new Promise((r) => setTimeout(r, 5000));
         // A dropped request or a phone waking up must not end the wait.
+        await ensureHub(n).catch(() => undefined);
         try {
           s = await post("/testnet/topup", ask);
         } catch {
-          await connectHub(n).catch(() => undefined);
+          // keep waiting; the next poll retries
         }
       }
       if (s.status !== "ready") throw new Error(lang === "en" ? "The channel is still opening. Try again in a minute." : "Channel masih dibuka. Coba lagi semenit lagi.");
