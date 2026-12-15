@@ -133,10 +133,15 @@ RestartSec=5
 WantedBy=multi-user.target
 EOF
 
+# ws.<host> lets browser wallets reach the hub over secure websockets: fnn
+# answers websocket upgrades on its P2P port, Caddy adds the TLS.
 cat > /etc/caddy/Caddyfile <<EOF
 $HOST {
-  encode gzip
+  encode zstd gzip
   reverse_proxy 127.0.0.1:8787
+}
+ws.$HOST {
+  reverse_proxy 127.0.0.1:8228
 }
 EOF
 
@@ -205,7 +210,14 @@ systemctl daemon-reload
 systemctl enable --now aldgate-backup.timer
 for n in hub ani budi citra; do systemctl enable --now "aldgate-node@$n"; done
 sleep 8
-systemctl enable --now aldgate-coordinator
+
+# The hub's peer id, so the coordinator can tell browser wallets where to connect.
+PEER_ID=$(curl -fsS -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"node_info","params":[]}' http://127.0.0.1:8227 | grep -o 'p2p/Qm[1-9A-HJ-NP-Za-km-z]*' | head -1 | cut -d/ -f2 || true)
+sed -i '/^HUB_WSS=/d' /etc/aldgate-public.env
+if [ -n "$PEER_ID" ]; then echo "HUB_WSS=/dns4/ws.$HOST/tcp/443/wss/p2p/$PEER_ID" >> /etc/aldgate-public.env; fi
+
+systemctl enable aldgate-coordinator
+systemctl restart aldgate-coordinator
 systemctl reload caddy || systemctl restart caddy
 
 echo
