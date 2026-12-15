@@ -1,0 +1,245 @@
+// Aldgate coordinator HTTP + WebSocket API.
+//
+//   COORDINATOR_SECRET   required, seals preimages and the kocok seed
+//   DATABASE_URL         Postgres; without it PGlite stores data in DATA_DIR
+//   DATA_DIR             default ./data
+//   HUB_RPC_URL          hub node RPC used to read invoices (parse_invoice)
+//   ASSET                "rusd" (default) or "ckb"
+//   PORT                 default 8787
+//   WEB_ORIGIN           allowed CORS origin(s), comma separated
+
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
+import cors from "@fastify/cors";
+import websocket from "@fastify/websocket";
+import rateLimit from "@fastify/rate-limit";
+import { z } from "zod";
+import { TESTNET_RUSD, fromHexQuantity, type FiberScript } from "@aldgate/fiber";
+import { openDb } from "./db.js";
+import { Vault } from "./crypto.js";
+import { AppError, Service, type Actor, type InvoiceInspector } from "./service.js";
+
+export function hubInspector(url: string): InvoiceInspector {
+  return {
+    async parse(invoice) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "parse_invoice", params: [{ invoice }] }),
+      });
+      const body = (await res.json()) as {
+        result?: { invoice: { amount?: string; data: { payment_hash: string; attrs: Record<string, unknown>[] } } };
+        error?: { message: string };
+      };
+      if (!body.result) throw new Error(body.error?.message ?? "parse_invoice failed");
+      const inv = body.result.invoice;
+      const attr = <T>(k: string) => inv.data.attrs.find((a) => k in a)?.[k] as T | undefined;
+      const udt = attr<FiberScript>("udt_script") ?? null;
+      const payee = attr<string>("payee_public_key") ?? null;
+      const expiry = attr<string>("expiry_time");
+      return {
+        paymentHash: inv.data.payment_hash,
+        amountBase: inv.amount ? fromHexQuantity(inv.amount) : 0n,
+        payeePubkey: payee ? payee.replace(/^0x/, "") : null,
+        udt: typeof udt === "string" ? decodeUdt(udt) : udt,
+        expirySeconds: expiry ? Number(fromHexQuantity(expiry)) : null,
+      };
+    },
+  };
+}
+
+/** parse_invoice returns udt_script as molecule-encoded hex. Decode the Script table. */
+export function decodeUdt(hex: string): FiberScript | null {
+  const b = Buffer.from(hex.replace(/^0x/, ""), "hex");
+  if (b.length < 16) return null;
+  const off = (i: number) => b.readUInt32LE(4 + i * 4);
+  const codeHash = b.subarray(off(0), off(1));
+  const hashType = b[off(1)];
+  const argsRaw = b.subarray(off(2));
+  const argsLen = argsRaw.readUInt32LE(0);
+  const args = argsRaw.subarray(4, 4 + argsLen);
+  return {
+    code_hash: `0x${codeHash.toString("hex")}`,
+    hash_type: hashType === 1 ? "type" : hashType === 0 ? "data" : hashType === 2 ? "data1" : "data2",
+    args: `0x${args.toString("hex")}`,
+  } as FiberScript;
+}
+
+const json = (v: unknown) =>
+  JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x)));
+
+export async function buildServer(opts: {
+  secret: string;
+  databaseUrl?: string;
+  dataDir?: string;
+  hubRpcUrl?: string;
+  asset?: "rusd" | "ckb";
+  webOrigin?: string;
+  sweepMs?: number;
+  logger?: boolean;
+}) {
+  const { db, close } = await openDb({ url: opts.databaseUrl, dataDir: opts.dataDir });
+  const subscribers = new Map<string, Set<(msg: string) => void>>();
+  const service = new Service({
+    db,
+    vault: new Vault(opts.secret),
+    inspector: opts.hubRpcUrl ? hubInspector(opts.hubRpcUrl) : undefined,
+    asset: opts.asset === "ckb" ? null : TESTNET_RUSD,
+    notify: (circleId, kind, data) => {
+      const msg = JSON.stringify({ circleId, kind, ...data, at: new Date().toISOString() });
+      for (const send of subscribers.get(circleId) ?? []) send(msg);
+    },
+  });
+
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 64 * 1024 });
+  await app.register(cors, {
+    origin: opts.webOrigin ? opts.webOrigin.split(",").map((s) => s.trim()) : true,
+  });
+  await app.register(rateLimit, { max: 300, timeWindow: "1 minute" });
+  await app.register(websocket);
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof AppError) return reply.status(err.status).send({ error: err.code, message: err.message });
+    if (err instanceof z.ZodError) {
+      return reply.status(400).send({ error: "invalid", message: err.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") });
+    }
+    const status = (err as { statusCode?: number }).statusCode ?? 500;
+    if (status >= 500) app.log.error(err);
+    return reply.status(status).send({ error: "error", message: status >= 500 ? "Something went wrong" : (err as Error).message });
+  });
+
+  const actor = (req: FastifyRequest): Promise<Actor> =>
+    service.authenticate(req.headers.authorization?.replace(/^Bearer\s+/i, ""));
+  const ok = (reply: FastifyReply, v: unknown) => reply.send(json(v));
+
+  const memberInput = z.object({
+    displayName: z.string().min(1).max(40),
+    phone: z.string().min(6).max(24),
+    nodePubkey: z.string(),
+    joinNonce: z.string(),
+    stallName: z.string().max(40).optional(),
+  });
+
+  app.get("/health", async () => ({ ok: true, asset: opts.asset ?? "rusd" }));
+
+  app.post("/circles", async (req, reply) => {
+    const b = z.object({
+      name: z.string().min(1).max(60),
+      shareIdr: z.coerce.bigint(),
+      size: z.number().int(),
+      orderMode: z.enum(["fixed", "kocok"]),
+      windowSeconds: z.number().int(),
+      treasurer: memberInput,
+    }).parse(req.body);
+    return ok(reply, await service.createCircle(b));
+  });
+
+  app.get<{ Params: { code: string } }>("/invites/:code", async (req, reply) =>
+    ok(reply, await service.circleByInvite(req.params.code)));
+
+  app.post<{ Params: { code: string } }>("/invites/:code/join", async (req, reply) =>
+    ok(reply, await service.joinCircle(req.params.code, memberInput.parse(req.body))));
+
+  app.get("/me", async (req, reply) => {
+    const a = await actor(req);
+    return ok(reply, { ...a, circle: await service.circleView(a.circleId, a), mine: await service.myContribution(a) });
+  });
+
+  app.get<{ Params: { id: string } }>("/circles/:id", async (req, reply) => {
+    let viewer: Actor | undefined;
+    if (req.headers.authorization) viewer = await actor(req);
+    return ok(reply, await service.circleView(req.params.id, viewer));
+  });
+
+  app.get<{ Params: { id: string } }>("/circles/:id/ledger", async (req, reply) =>
+    ok(reply, await service.ledger(req.params.id)));
+
+  app.post("/circle/start", async (req, reply) => {
+    await service.startCircle(await actor(req));
+    return ok(reply, { ok: true });
+  });
+  app.post("/round/open", async (req, reply) => {
+    await service.openRound(await actor(req));
+    return ok(reply, { ok: true });
+  });
+  app.post("/round/cancel", async (req, reply) => {
+    await service.cancelRound(await actor(req), "treasurer");
+    return ok(reply, { ok: true });
+  });
+
+  // Recipient node
+  app.get("/round/invoice-requests", async (req, reply) => ok(reply, await service.invoiceRequests(await actor(req))));
+  app.post<{ Params: { id: string } }>("/contributions/:id/invoice", async (req, reply) => {
+    const { invoice } = z.object({ invoice: z.string().min(10).max(4000) }).parse(req.body);
+    await service.submitInvoice(await actor(req), req.params.id, invoice);
+    return ok(reply, { ok: true });
+  });
+  app.post<{ Params: { id: string } }>("/contributions/:id/receiver-status", async (req, reply) => {
+    const { status } = z.object({ status: z.enum(["Open", "Received", "Paid", "Cancelled", "Expired"]) }).parse(req.body);
+    await service.receiverStatus(await actor(req), req.params.id, status);
+    return ok(reply, { ok: true });
+  });
+  app.post("/round/release", async (req, reply) => ok(reply, await service.release(await actor(req))));
+  app.get("/round/cancel-list", async (req, reply) => ok(reply, await service.cancelList(await actor(req))));
+
+  // Payer node
+  app.get("/round/mine", async (req, reply) => ok(reply, await service.myContribution(await actor(req))));
+  app.post<{ Params: { id: string } }>("/contributions/:id/payer-status", async (req, reply) => {
+    const b = z.object({ status: z.enum(["Created", "Inflight", "Success", "Failed"]), error: z.string().optional() }).parse(req.body);
+    await service.payerStatus(await actor(req), req.params.id, b.status, b.error);
+    return ok(reply, { ok: true });
+  });
+
+  // Spending inside the circle
+  app.post("/spends", async (req, reply) => {
+    const b = z.object({ fromMemberId: z.string(), invoice: z.string().min(10).max(4000), memo: z.string().max(80).optional() }).parse(req.body);
+    return ok(reply, await service.requestSpend(await actor(req), b));
+  });
+  app.post<{ Params: { id: string } }>("/spends/:id/result", async (req, reply) => {
+    const { status } = z.object({ status: z.enum(["paid", "failed"]) }).parse(req.body);
+    await service.spendResult(await actor(req), req.params.id, status);
+    return ok(reply, { ok: true });
+  });
+
+  // Live updates: ws://host/ws?circle=<id>. Public, carries only "changed" pings;
+  // clients refetch what they are allowed to see.
+  app.get("/ws", { websocket: true }, (socket, req) => {
+    const circleId = (req.query as { circle?: string }).circle;
+    if (!circleId) return socket.close(1008, "circle required");
+    const send = (m: string) => socket.send(m);
+    const set = subscribers.get(circleId) ?? new Set();
+    set.add(send);
+    subscribers.set(circleId, set);
+    socket.send(JSON.stringify({ circleId, kind: "hello" }));
+    const ping = setInterval(() => socket.ping(), 25_000);
+    socket.on("close", () => {
+      clearInterval(ping);
+      set.delete(send);
+    });
+  });
+
+  const timer = setInterval(() => service.sweep().catch((e) => app.log.error(e)), opts.sweepMs ?? 15_000);
+  app.addHook("onClose", async () => {
+    clearInterval(timer);
+    await close();
+  });
+  return { app, service };
+}
+
+const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop()!);
+if (isMain) {
+  const secret = process.env.COORDINATOR_SECRET;
+  if (!secret) {
+    console.error("Set COORDINATOR_SECRET (at least 16 characters)");
+    process.exit(1);
+  }
+  const { app } = await buildServer({
+    secret,
+    databaseUrl: process.env.DATABASE_URL,
+    dataDir: process.env.DATA_DIR ?? "./data",
+    hubRpcUrl: process.env.HUB_RPC_URL,
+    asset: (process.env.ASSET as "rusd" | "ckb") ?? "rusd",
+    webOrigin: process.env.WEB_ORIGIN,
+    logger: true,
+  });
+  await app.listen({ host: process.env.HOST ?? "0.0.0.0", port: Number(process.env.PORT ?? 8787) });
+}

@@ -1,0 +1,73 @@
+{
+  "asset": "ckb",
+  "startedAt": "2026-12-15T01:46:49.747Z",
+  "settle_one": {
+    "decide": "settle",
+    "share": "1000000000",
+    "final": [
+      {
+        "payer": "ani",
+        "paymentHash": "0x18041843553d527f25d8d2ef3671d7331b314113834fea1f83609a8a22a0bb1e",
+        "payerStatus": "Success",
+        "invoiceStatus": "Paid"
+      }
+    ],
+    "citraBefore": "0",
+    "citraAfter": "1000000000",
+    "payersBefore": [
+      "40000000000"
+    ],
+    "payersAfter": [
+      "38999000000"
+    ]
+  },
+  "cancel_one": {
+    "decide": "cancel",
+    "share": "1000000000",
+    "final": [
+      {
+        "payer": "budi",
+        "paymentHash": "0x49cab5557dc34651b119185db7f198d77aa221d50039390fd352d74470db6ed3",
+        "payerStatus": "Failed",
+        "invoiceStatus": "Cancelled"
+      }
+    ],
+    "citraBefore": "1000000000",
+    "citraAfter": "1000000000",
+    "payersBefore": [
+      "40000000000"
+    ],
+    "payersAfter": [
+      "40000000000"
+    ]
+  },
+  "settle_two": {
+    "decide": "settle",
+    "share": "1000000000",
+    "final": [
+      {
+        "payer": "ani",
+        "paymentHash": "0xf4b031288f418b9fb11f7c229177d040b2e832af22c2a81952a5b759c70726ce",
+        "payerStatus": "Success",
+        "invoiceStatus": "Paid"
+      },
+      {
+        "payer": "budi",
+        "paymentHash": "0xf8995cb16d4bdc2bcb29eff5b17b6c25de4569dfd95bb8672e3d82b408ec822f",
+        "payerStatus": "Success",
+        "invoiceStatus": "Paid"
+      }
+    ],
+    "citraBefore": "1000000000",
+    "citraAfter": "3000000000",
+    "payersBefore": [
+      "38999000000",
+      "40000000000"
+    ],
+    "payersAfter": [
+      "37998000000",
+      "38999000000"
+    ]
+  },
+  "finishedAt": "2026-12-15T01:47:08.301Z"
+}

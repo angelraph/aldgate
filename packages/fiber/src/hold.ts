@@ -53,7 +53,8 @@ export interface CreateHoldInvoiceInput {
   /** Seconds the invoice stays payable. Should match the round's collection window. */
   expirySeconds: number;
   description: string;
-  asset?: FiberScript;
+  /** UDT to invoice in. Defaults to testnet RUSD; pass null for plain CKB. */
+  asset?: FiberScript | null;
   currency?: string;
 }
 
@@ -83,7 +84,7 @@ export async function createHoldInvoice(client: HoldCapableClient, input: Create
     hash_algorithm: "sha256",
     expiry: toHexQuantity(input.expirySeconds),
     final_expiry_delta: toHexQuantity(finalExpiryFor(input.expirySeconds)),
-    udt_type_script: input.asset ?? TESTNET_RUSD,
+    ...(input.asset === null ? {} : { udt_type_script: input.asset ?? TESTNET_RUSD }),
     allow_trampoline_routing: true,
   });
   return { invoiceAddress: result.invoice_address, paymentHash: input.paymentHash };

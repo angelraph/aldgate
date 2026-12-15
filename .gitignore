@@ -10,3 +10,5 @@ infra/nodes/*/
 *.log
 .DS_Store
 coverage
+infra/nodes/*.log
+apps/coordinator/data/

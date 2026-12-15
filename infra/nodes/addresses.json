@@ -1,0 +1,30 @@
+[
+  {
+    "name": "hub",
+    "rpc": 8227,
+    "p2p": 8228,
+    "role": "Aldgate hub: routes payments, never holds a preimage",
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsq0gl9cu00lum5pv3u7k35qs5qcnge6563sn3v24d"
+  },
+  {
+    "name": "ani",
+    "rpc": 8237,
+    "p2p": 8238,
+    "role": "member",
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdu22ncajy7vz53a88s03xycxfer2dj4dgvud5py"
+  },
+  {
+    "name": "budi",
+    "rpc": 8247,
+    "p2p": 8248,
+    "role": "member",
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqgqdwg8hlfvuevgds3j5l8v0akvwg3lvggjvrces"
+  },
+  {
+    "name": "citra",
+    "rpc": 8257,
+    "p2p": 8258,
+    "role": "round recipient",
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsq2f28r7h0h37h3s9c9pxtvhevp6dd5dg9cmpr7hq"
+  }
+]
