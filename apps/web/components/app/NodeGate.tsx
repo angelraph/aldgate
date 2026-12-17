@@ -6,11 +6,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { L, useLang } from "@/lib/lang";
-import { startNode, useBrowserNode } from "@/lib/browserNode";
+import { nodeState as useBrowserNodeState, preloadEngine, startNode, useBrowserNode } from "@/lib/browserNode";
 
 export function NodeGate({ compact = false }: { compact?: boolean }) {
   const { lang } = useLang();
-  const { phase, info, error } = useBrowserNode();
+  const { phase, step, otherTab, info, error } = useBrowserNode();
   const [support, setSupport] = useState<{ passkey: boolean; configured: boolean; isolated: boolean } | null>(null);
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState("");
@@ -18,12 +18,16 @@ export function NodeGate({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!window.crossOriginIsolated) { setSupport({ passkey: false, configured: false, isolated: false }); return; }
-    // Decide from the browser alone. The Fiber SDK is a 16 MB file (WASM
-    // inlined); it loads only when the member presses start, never on page open.
+    // Decide from the browser alone. The Fiber engine is a 16 MB file (WASM
+    // inlined). On a slow line that takes minutes, so start fetching it in the
+    // background once the start form is on screen; pressing Start then waits
+    // only for what is left. The browser caches it for the next visit.
+    const t = setTimeout(() => { if (useBrowserNodeState().phase !== "running") preloadEngine().catch(() => undefined); }, 1500);
     const mode = localStorage.getItem("aldgate:wallet-mode");
     const passkey = typeof window.PublicKeyCredential === "function" && window.isSecureContext && !/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname);
     setUsePassword(mode === "password" || !passkey);
     setSupport({ passkey, configured: mode === "passkey" && !!localStorage.getItem("aldgate:node"), isolated: true });
+    return () => clearTimeout(t);
   }, []);
 
   if (phase === "running" && info) {
@@ -53,6 +57,12 @@ export function NodeGate({ compact = false }: { compact?: boolean }) {
         <L id="Setoran dibayar dari node di browser ini, dan pot diterima di sini juga. Aldgate tidak pernah memegang uangmu."
           en="Shares are paid from the node in this browser, and the pot is received here too. Aldgate never holds your money." />
       </p>
+      {otherTab && phase !== "starting" && (
+        <p className="mt-3 rounded-2xl bg-brass/15 px-4 py-3 text-sm">
+          <L id="Dompetmu sedang menyala di tab Aldgate lain. Satu browser hanya bisa menjalankan satu node: pakai tab itu, atau tutup tab itu dan nyalakan di sini."
+            en="Your wallet is running in another Aldgate tab. A browser can run only one node: use that tab, or close it and start the wallet here." />
+        </p>
+      )}
       {usePassword && (
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password"
           onKeyDown={(e) => { if (e.key === "Enter" && phase !== "starting") go(); }}
@@ -69,7 +79,8 @@ export function NodeGate({ compact = false }: { compact?: boolean }) {
           </button>
         )}
       </div>
-      {phase === "starting" && <p className="mt-2 text-xs text-muted"><L id="Pertama kali butuh 10 sampai 30 detik." en="The first start takes 10 to 30 seconds." /></p>}
+      {phase === "starting" && step === "engine" && <p className="mt-2 text-xs text-muted"><L id="Mengunduh mesin Fiber (16 MB, hanya sekali). Di koneksi lambat bisa beberapa menit; biarkan halaman ini terbuka." en="Downloading the Fiber engine (16 MB, first time only). On a slow connection this can take a few minutes; keep this page open." /></p>}
+      {phase === "starting" && step !== "engine" && <p className="mt-2 text-xs text-muted"><L id="Menyalakan node, biasanya 10 sampai 30 detik." en="Starting the node, usually 10 to 30 seconds." /></p>}
       {error && <p className="mt-2 text-sm text-signal">{error}</p>}
     </div>
   );

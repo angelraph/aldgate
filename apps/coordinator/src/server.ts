@@ -29,6 +29,7 @@ import { Attestor, hubWitness, rpcFeeNode } from "./witness.js";
 import { hubLiquidity } from "./liquidity.js";
 import { registerDemoRoom, type DemoRoomOptions } from "./bots.js";
 import { registerTopup } from "./topup.js";
+import { hubOpenQueue, registerHubQueue } from "./hubQueue.js";
 import { registerRouteHints } from "./routehints.js";
 import { registerPush } from "./push.js";
 
@@ -415,7 +416,9 @@ export async function buildServer(opts: {
     webUrl: (opts.webOrigin ?? "").split(",").map((s) => s.trim()).find((s) => s.startsWith("https://")) ?? "https://aldgate-five.vercel.app",
     authenticate: (t) => service.authenticate(t),
   });
-  if (opts.hubRpcUrl && network().chain === "testnet" && opts.topup !== false) registerTopup(app, opts.hubRpcUrl, opts.dataDir);
+  const openQueue = opts.hubRpcUrl ? hubOpenQueue(opts.hubRpcUrl) : undefined;
+  if (openQueue) registerHubQueue(app, openQueue);
+  if (opts.hubRpcUrl && network().chain === "testnet" && opts.topup !== false) registerTopup(app, opts.hubRpcUrl, opts.dataDir, openQueue);
   return { app, service };
 }
 

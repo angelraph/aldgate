@@ -13,6 +13,7 @@ import { z } from "zod";
 import { fromHexQuantity, network } from "@aldgate/fiber";
 import { rpc } from "./witness.js";
 import { Faucet } from "./faucet.js";
+import type { HubOpenQueue } from "./hubQueue.js";
 
 const CKB = 100_000_000n;
 /** The channel the hub opens to the member. */
@@ -31,7 +32,7 @@ const SECP_TESTNET = "0x9bd7e06f3ecf4be0f2fcd2188b23f1b9fcc88e5d4b65a8637b17723b
 /** On-chain CKB a new wallet gets, so it can put in its channel reserve (about 99 CKB). */
 const RESERVE_CKB = 200;
 
-export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir = "./data") {
+export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir = "./data", queue?: HubOpenQueue) {
   const faucet = new Faucet(dataDir);
   const funded = new Map<string, string>();
   const given = new Map<string, number>();
@@ -114,6 +115,11 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir =
     if (hubFree !== null && hubFree < CHANNEL_BASE + 2n * CKB) {
       app.log.error({ hubFree: String(hubFree) }, "testnet hub is low on CKB");
       return reply.status(503).send({ error: "hub_empty", message: "The Aldgate hub is out of test CKB right now. Please try again a little later." });
+    }
+    // Opens take turns, so two members at once do not both reach for the same hub cell.
+    if (queue) {
+      const slot = await queue.ask(pubkey);
+      if (!slot.granted) return { status: "queued", ahead: slot.ahead };
     }
     await rpc(hubRpcUrl, "connect_peer", { pubkey: `0x${norm(pubkey)}` }).catch(() => undefined);
     try {

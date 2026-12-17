@@ -96,6 +96,19 @@ export function Wallet() {
     setErr("");
     try {
       const hub = await connectHub(n, CHAIN === "testnet" ? PUBLIC_PEER : undefined);
+      // The hub funds its side from its own cells, so opens take turns: wait for ours.
+      if (API) {
+        const me = (await n.nodeInfo()).pubkey;
+        const deadline = Date.now() + 6 * 60_000;
+        for (;;) {
+          const r = await fetch(`${API}/hub/open-slot`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pubkey: me }) })
+            .then((x) => (x.ok ? x.json() : { granted: true })).catch(() => ({ granted: true }));
+          if (r.granted || Date.now() > deadline) break;
+          setErr(lang === "en" ? "The hub is opening a channel for another member first. You are next, usually within 2 minutes. Keep this page open." : "Hub sedang membuka channel untuk anggota lain dulu. Kamu berikutnya, biasanya dalam 2 menit. Biarkan halaman ini terbuka.");
+          await new Promise((res) => setTimeout(res, 5000));
+        }
+        setErr("");
+      }
       await n.openChannel({ pubkey: hub, funding_amount: sdkNow()!.ckbToShannons(CHANNEL_CKB), public: true });
       await refresh();
     } catch (e) {
@@ -142,6 +155,8 @@ export function Wallet() {
       while (s.status !== "ready" && Date.now() < deadline) {
         setTopupMsg(s.status === "funding"
           ? (lang === "en" ? "Step 1 of 2: sending your wallet 200 test CKB on chain for its channel reserve (about 30 seconds)…" : "Langkah 1 dari 2: mengirim 200 CKB uji ke dompetmu di chain untuk cadangan channel (sekitar 30 detik)…")
+          : s.status === "queued"
+          ? (lang === "en" ? "Step 2 of 2: the hub is opening a channel for another member first. You are next in line, usually within 2 minutes…" : "Langkah 2 dari 2: hub sedang membuka channel untuk anggota lain dulu. Kamu berikutnya, biasanya dalam 2 menit…")
           : (lang === "en" ? "Step 2 of 2: the hub is opening a channel to you (about 1 to 2 minutes on testnet)…" : "Langkah 2 dari 2: hub sedang membuka channel ke kamu (sekitar 1 sampai 2 menit di testnet)…"));
         await new Promise((r) => setTimeout(r, 5000));
         // A dropped request or a phone waking up must not end the wait.

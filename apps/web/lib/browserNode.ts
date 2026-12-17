@@ -31,11 +31,15 @@ export type NetworkInfo = {
 
 type State = {
   phase: "idle" | "starting" | "running" | "error";
+  /** While starting: "engine" = downloading the Fiber engine, "node" = starting it. */
+  step: "" | "engine" | "node";
+  /** Another tab of this browser is running the wallet's node. */
+  otherTab: boolean;
   info: NodeInfo | null;
   error: string;
 };
 
-let state: State = { phase: "idle", info: null, error: "" };
+let state: State = { phase: "idle", step: "", otherTab: false, info: null, error: "" };
 let node: BrowserNode | null = null;
 let sdk: Sdk | null = null;
 const listeners = new Set<() => void>();
@@ -77,6 +81,29 @@ export function loadSdk(): Promise<Sdk> {
   });
 }
 
+// The Fiber engine (fiber-js, about 16 MB with its WASM inlined) is the slow
+// part of a first start: on a slow line it can take minutes to download. Fetch
+// it as soon as a wallet screen opens, so it is usually there before the member
+// presses Start, and never count its download against the start timeout.
+type FiberFactory = () => unknown;
+let engine: Promise<FiberFactory> | null = null;
+let engineReady = false;
+export function preloadEngine(): Promise<FiberFactory> {
+  engine ??= import("@nervosnetwork/fiber-js")
+    .then((mod) => {
+      const m = mod as unknown as { Fiber?: new () => unknown; default?: { Fiber?: new () => unknown } };
+      const Fiber = m.Fiber ?? m.default?.Fiber;
+      if (!Fiber) throw new Error("Fiber engine missing");
+      engineReady = true;
+      return () => new Fiber();
+    })
+    .catch((e) => { engine = null; throw e; });
+  return engine;
+}
+export function engineLoaded() {
+  return engineReady;
+}
+
 export function currentNode(): BrowserNode | null {
   return state.phase === "running" ? node : null;
 }
@@ -90,11 +117,27 @@ let starting: Promise<NodeInfo> | null = null;
 
 export function startNode(opts: { password?: string; usePassword: boolean; lang?: string }): Promise<NodeInfo> {
   if (node && state.phase === "running" && state.info) return Promise.resolve(state.info);
+  if (!starting) {
+    if (otherTabHasNode) {
+      const msg = opts.lang === "en"
+        ? "Your wallet is already running in another Aldgate tab. Use that tab, or close it and press Start here."
+        : "Dompetmu sudah menyala di tab Aldgate lain. Pakai tab itu, atau tutup dulu lalu tekan Mulai di sini.";
+      set({ error: msg });
+      return Promise.reject(new Error(msg));
+    }
+    set({ phase: "starting", step: engineReady ? "node" : "engine", error: "" });
+  }
   // One start at a time; a second tap waits for the first.
-  starting ??= withTimeout(startOnce(opts), 90_000, opts.lang === "en"
+  const failed = opts.lang === "en"
     ? "The node did not start. Close other Aldgate tabs, reload this page, and try again."
-    : "Node tidak menyala. Tutup tab Aldgate lain, muat ulang halaman ini, lalu coba lagi.")
-    .catch((e) => { set({ phase: "idle", error: (e as Error).message }); throw e; })
+    : "Node tidak menyala. Tutup tab Aldgate lain, muat ulang halaman ini, lalu coba lagi.";
+  const slowLine = opts.lang === "en"
+    ? "The Fiber engine is still downloading. Check your connection; the page keeps what it has, so pressing Start again continues."
+    : "Mesin Fiber masih diunduh. Periksa koneksimu; yang sudah terunduh tetap tersimpan, jadi tekan Mulai lagi untuk melanjutkan.";
+  // The engine download gets its own generous limit; the 90 seconds count only once it is here.
+  starting ??= withTimeout(preloadEngine(), 600_000, slowLine)
+    .then((factory) => withTimeout(startOnce(opts, factory), 90_000, failed))
+    .catch((e) => { set({ phase: "idle", step: "", error: (e as Error).message }); throw e; })
     .finally(() => { starting = null; });
   return starting;
 }
@@ -106,8 +149,8 @@ function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> 
   });
 }
 
-async function startOnce(opts: { password?: string; usePassword: boolean; lang?: string }): Promise<NodeInfo> {
-  set({ phase: "starting", error: "" });
+async function startOnce(opts: { password?: string; usePassword: boolean; lang?: string }, wasmFactory: FiberFactory): Promise<NodeInfo> {
+  set({ phase: "starting", step: "node", error: "" });
   const m = await loadSdk();
   {
     let credential;
@@ -119,12 +162,13 @@ async function startOnce(opts: { password?: string; usePassword: boolean; lang?:
       if (!pk.isConfigured()) await pk.register("Aldgate");
       credential = pk;
     }
-    const n = new m.FiberBrowserNode({ network: CHAIN, credential, nodeConfig: { logLevel: localStorage.getItem("aldgate:debug") ? "info" : "error" } });
+    const n = new m.FiberBrowserNode({ network: CHAIN, credential, wasmFactory: wasmFactory as never, nodeConfig: { logLevel: localStorage.getItem("aldgate:debug") ? "info" : "error" } });
     const info = await n.start(opts.usePassword ? { password: opts.password } : {});
     node = n;
     activeCredential = credential;
     if (process.env.NODE_ENV !== "production") (window as unknown as { __aldgateNode: unknown }).__aldgateNode = n;
     saveNodeKey(info.pubkey);
+    holdTabLock();
     set({ phase: "running", info });
     return info;
   }
@@ -158,7 +202,43 @@ export async function stopNode() {
   await node?.stop().catch(() => undefined);
   node = null;
   activeCredential = null;
+  releaseTabLock?.();
+  releaseTabLock = null;
   set({ phase: "idle", info: null });
+}
+
+// Only one Fiber node per browser can use the wallet's storage. The tab whose
+// node is running holds a Web Lock for as long as it lives (the browser frees
+// it when that tab closes or the node stops); every other tab watches the lock
+// and says so instead of starting a second node that would hang.
+const TAB_LOCK = "aldgate-wallet-node";
+let otherTabHasNode = false;
+let releaseTabLock: (() => void) | null = null;
+
+function holdTabLock() {
+  if (typeof navigator === "undefined" || !navigator.locks || releaseTabLock) return;
+  navigator.locks.request(TAB_LOCK, () => new Promise<void>((resolve) => { releaseTabLock = resolve; })).catch(() => undefined);
+}
+
+async function checkOtherTab() {
+  if (typeof navigator === "undefined" || !navigator.locks) return;
+  const q = await navigator.locks.query().catch(() => null);
+  const held = !!q?.held?.some((l) => l.name === TAB_LOCK);
+  const mine = !!releaseTabLock;
+  const before = otherTabHasNode;
+  otherTabHasNode = held && !mine && !node;
+  if (before !== otherTabHasNode) set({ otherTab: otherTabHasNode, ...(otherTabHasNode ? {} : { error: "" }) });
+}
+
+if (typeof window !== "undefined") {
+  void checkOtherTab();
+  setInterval(() => void checkOtherTab(), 3000);
+  window.addEventListener("focus", () => void checkOtherTab());
+}
+
+/** The node state outside React. */
+export function nodeState(): State {
+  return state;
 }
 
 export function useBrowserNode(): State {
