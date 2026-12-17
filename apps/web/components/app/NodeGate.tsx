@@ -81,7 +81,7 @@ export function NodeGate({ compact = false }: { compact?: boolean }) {
       </div>
       {phase === "starting" && step === "engine" && <p className="mt-2 text-xs text-muted"><L id="Mengunduh mesin Fiber (16 MB, hanya sekali). Di koneksi lambat bisa beberapa menit; biarkan halaman ini terbuka." en="Downloading the Fiber engine (16 MB, first time only). On a slow connection this can take a few minutes; keep this page open." /></p>}
       {phase === "starting" && step !== "engine" && <p className="mt-2 text-xs text-muted"><L id="Menyalakan node, biasanya 10 sampai 30 detik." en="Starting the node, usually 10 to 30 seconds." /></p>}
-      {error && <p className="mt-2 text-sm text-signal">{error}</p>}
+      {error && !(otherTab && /another Aldgate tab|tab Aldgate lain/.test(error)) && <p className="mt-2 text-sm text-signal">{error}</p>}
     </div>
   );
 }
