@@ -6,6 +6,7 @@ import { HashTicker } from "@/components/motion/HashTicker";
 import { H2, NextPage, PageHero, Pill, Section } from "@/components/Page";
 import { evidence, recordedStats, settleSeconds, shortHash, spikeRun, tickerRows } from "@/lib/evidence";
 import browserRun from "@/data/browser-ckb.json";
+import mainnetRun from "@/data/mainnet-ckb.json";
 
 export const metadata: Metadata = { title: "Bukti", description: "Setiap pembayaran Aldgate yang dijalankan di CKB testnet, dengan hash pembayaran dan catatan yang bisa diperiksa." };
 
@@ -138,6 +139,40 @@ export default function Page() {
         <div className="mt-6 flex flex-wrap gap-6 text-sm font-semibold">
           <a href={`${GH}/e2e-results-browser-ckb.json`} className="text-jade underline-offset-4 hover:underline">e2e-results-browser-ckb.json ↗</a>
           <Link href={`/l/${browserRun.circle.id}`} className="text-jade underline-offset-4 hover:underline"><L id="Buka arisannya" en="Open the circle" /> →</Link>
+        </div>
+      </Section>
+
+      <Section>
+        <p className="eyebrow text-muted"><L id="CKB mainnet, uang sungguhan" en="CKB mainnet, real money" /></p>
+        <H2 id="Arisan yang sama, dengan CKB sungguhan." en="The same circle, with real CKB." />
+        <p className="mt-4 max-w-2xl text-muted">
+          <L
+            id={`17 Desember di aldgate-mainnet.vercel.app. Bendahara memakai dompet browsernya sendiri; dua anggota lain adalah dompet browser yang dijalankan tim dengan skrip. Setiap dompet membuka channel ${"150"} CKB ke hub mainnet, setoran 2 CKB, tiga putaran lunas, dan jaminan bergulir dikunci lalu dikembalikan. ${mainnetRun.ledger.events.length} kejadian, ${mainnetRun.attestations.length} tanda tangan hub.`}
+            en={`17 December on aldgate-mainnet.vercel.app. The treasurer used their own browser wallet; the other two members were browser wallets the team ran with a script. Each wallet opened a 150 CKB channel to the mainnet hub, shares were 2 CKB, all three rounds settled, and the rolling guarantee was locked and released. ${mainnetRun.ledger.events.length} events, ${mainnetRun.attestations.length} hub signatures.`}
+          />
+        </p>
+        <div className="mt-10 space-y-4">
+          {mainnetRun.circle.rounds.map((r) => {
+            const name = (id: string) => mainnetRun.circle.members.find((m) => m.id === id)?.displayName ?? id;
+            return (
+              <div key={r.id} className="card p-6">
+                <h3 className="text-lg font-bold"><L id={`Putaran ${r.number}: lunas ke ${name(r.recipientId)}`} en={`Round ${r.number}: settled to ${name(r.recipientId)}`} /></h3>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {r.contributions.map((c) => (
+                    <div key={c.paymentHash} className="flex items-center justify-between gap-3 rounded-xl bg-paper px-3 py-2">
+                      <span className="text-sm">{name(c.memberId)}</span>
+                      <span className="hash truncate text-muted">{shortHash(c.paymentHash ?? "", 12)}</span>
+                      <Pill tone="brass">{c.status}</Pill>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-6 flex flex-wrap gap-6 text-sm font-semibold">
+          <a href={`${GH}/e2e-results-mainnet-ckb.json`} className="text-jade underline-offset-4 hover:underline">e2e-results-mainnet-ckb.json ↗</a>
+          <a href={`https://aldgate-mainnet.vercel.app/l/${mainnetRun.circle.id}`} className="text-jade underline-offset-4 hover:underline"><L id="Buka arisannya di mainnet" en="Open the circle on mainnet" /> →</a>
         </div>
       </Section>
 
