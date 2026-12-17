@@ -129,12 +129,19 @@ export async function connectHub(n: BrowserNode, fallbackPeer?: string): Promise
   const net = await aldgateNetwork();
   const addr = net?.hubWss ?? fallbackPeer;
   if (!addr) throw new Error("No hub address");
-  await n.connectPeer({ address: addr });
   const peerId = addr.split("/p2p/")[1];
+  const findHub = async () => {
+    const list = (await n.listPeers()).peers;
+    return list.find((x) => (net?.hubPubkey && String(x.pubkey).replace(/^0x/, "") === net.hubPubkey.replace(/^0x/, "")) || (peerId && String(x.address).includes(peerId)));
+  };
+  // Dialling a peer that is already connected makes the WASM node panic
+  // (its gossip actor is registered twice), so only dial when the hub is missing.
+  const already = await findHub();
+  if (already) return already.pubkey as `0x${string}`;
+  await n.connectPeer({ address: addr });
   const deadline = Date.now() + 25_000;
   while (Date.now() < deadline) {
-    const list = (await n.listPeers()).peers;
-    const p = list.find((x) => (net?.hubPubkey && String(x.pubkey).replace(/^0x/, "") === net.hubPubkey.replace(/^0x/, "")) || (peerId && String(x.address).includes(peerId)));
+    const p = await findHub();
     if (p) return p.pubkey as `0x${string}`;
     await new Promise((r) => setTimeout(r, 1500));
   }

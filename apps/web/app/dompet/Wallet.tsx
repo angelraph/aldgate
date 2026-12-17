@@ -287,7 +287,7 @@ export function Wallet() {
                 ))}
               </ul>
             )}
-            {CHAIN === "testnet" && API && (ready.length === 0 || topupMsg) && (
+            {CHAIN === "testnet" && API && (ready.length === 0 || spendable < 1 || topupMsg) && (
               <div className="mt-4 rounded-2xl bg-mist/60 p-4 text-sm">
                 <p className="font-semibold"><L id="Cara tercepat di testnet" en="Fastest way on testnet" /></p>
                 <p className="mt-1 text-muted"><L id="Aldgate mengirim cadangan channel ke dompetmu, lalu hub membuka channel dan mengirim 200 CKB uji lewat Fiber. Tanpa captcha, sekitar 2 menit." en="Aldgate sends your wallet its channel reserve, then the hub opens a channel and sends 200 test CKB over Fiber. No captcha, about 2 minutes." /></p>
