@@ -40,6 +40,19 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir =
   let day = new Date().toISOString().slice(0, 10);
   let today = 0;
 
+  let hubLock: { code_hash: string; hash_type: string; args: string } | null = null;
+  const hubBalance = async (): Promise<bigint | null> => {
+    try {
+      if (!hubLock) {
+        // node_info takes no params, so call it directly rather than through rpc()
+        const r = await fetch(hubRpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "node_info", params: [] }) });
+        hubLock = ((await r.json()) as { result: { default_funding_lock_script: NonNullable<typeof hubLock> } }).result.default_funding_lock_script;
+      }
+      return await faucet.client.getBalance([{ codeHash: hubLock.code_hash, hashType: hubLock.hash_type as "type", args: hubLock.args }]);
+    } catch {
+      return null; // unknown: do not block the top-up on a failed lookup
+    }
+  };
   const hubChannelTo = async (pubkey: string) => {
     const { channels } = await rpc<{ channels: Ch[] }>(hubRpcUrl, "list_channels", { pubkey: `0x${norm(pubkey)}` });
     const mine = channels.filter((c) => norm(c.pubkey) === norm(pubkey) && c.funding_udt_type_script === null);
@@ -95,6 +108,13 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir =
     const d = new Date().toISOString().slice(0, 10);
     if (d !== day) { day = d; today = 0; }
     if (today >= DAILY_CAP) return reply.status(429).send({ error: "cap", message: "Today's test top-ups are used up. Try the Nervos faucet, or come back tomorrow." });
+    // A hub without enough CKB on chain fails the open in the background and the
+    // member would wait for nothing: say so at once.
+    const hubFree = await hubBalance();
+    if (hubFree !== null && hubFree < CHANNEL_BASE + 2n * CKB) {
+      app.log.error({ hubFree: String(hubFree) }, "testnet hub is low on CKB");
+      return reply.status(503).send({ error: "hub_empty", message: "The Aldgate hub is out of test CKB right now. Please try again a little later." });
+    }
     await rpc(hubRpcUrl, "connect_peer", { pubkey: `0x${norm(pubkey)}` }).catch(() => undefined);
     try {
       await rpc(hubRpcUrl, "open_channel", { pubkey: `0x${norm(pubkey)}`, funding_amount: hex(CHANNEL_BASE), public: true });

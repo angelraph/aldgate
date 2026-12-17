@@ -152,7 +152,7 @@ export function Wallet() {
           // A dropped or rate-limited request must not end the wait, but a refusal
           // (daily cap, already given, empty faucet) is final: show it now instead of after 8 minutes.
           const code = (e as { code?: string }).code;
-          if (code === "cap" || code === "already" || code === "faucet") throw e;
+          if (code === "cap" || code === "already" || code === "faucet" || code === "hub_empty") throw e;
         }
       }
       if (s.status !== "ready") throw new Error(lang === "en" ? "The channel is still opening. Try again in a minute." : "Channel masih dibuka. Coba lagi semenit lagi.");
