@@ -1,0 +1,1 @@
+{"name":"aldgate-video","private":true,"type":"module","dependencies":{"@remotion/cli":"^4.0.550","@remotion/google-fonts":"^4.0.550","@remotion/media-utils":"^4.0.550","@remotion/transitions":"^4.0.550","playwright":"^1.66.0","react":"^19.3.1","react-dom":"^19.3.1","remotion":"^4.0.550"},"allowScripts":{"esbuild@0.28.1":true}}

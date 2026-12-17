@@ -1,0 +1,25 @@
+// Wallet on in tab 1 (/dompet); tab 2 opens the wallet page too and must warn instead of starting a second node.
+import { chromium } from "playwright";
+import fs from "node:fs";
+const pw = JSON.parse(fs.readFileSync("profiles-rehearse/pw.json", "utf8")).Ani;
+const ctx = await chromium.launchPersistentContext("profiles-rehearse/Ani", { viewport: { width: 1440, height: 900 } });
+await ctx.addInitScript(() => { try { localStorage.setItem("aldgate-lang", "en"); } catch {} });
+const t1 = ctx.pages()[0] ?? await ctx.newPage();
+const txt = (p) => p.evaluate(() => document.querySelector("main")?.innerText ?? "");
+await t1.goto("https://aldgate-five.vercel.app/dompet"); await t1.waitForTimeout(3000);
+const u = t1.locator("button:visible", { hasText: /Use a password/ }).first(); if (await u.count()) await u.click();
+await t1.locator("input[type=password]").first().fill(pw);
+await t1.locator("button:visible", { hasText: /Start the node/ }).first().click();
+await t1.waitForFunction(() => /running in this tab/.test(document.body.innerText), null, { timeout: 180000 });
+console.log("tab 1: wallet running");
+const t2 = await ctx.newPage();
+await t2.goto("https://aldgate-five.vercel.app/dompet"); await t2.waitForTimeout(8000);
+console.log("tab 2 warning shown:", /running in another Aldgate tab/.test(await txt(t2)));
+const u2 = t2.locator("button:visible", { hasText: /Use a password/ }).first(); if (await u2.count()) await u2.click();
+await t2.locator("input[type=password]").first().fill(pw);
+await t2.locator("button:visible", { hasText: /Start the node/ }).first().click();
+await t2.waitForTimeout(3000);
+console.log("tab 2 after pressing Start:", ((await txt(t2)).match(/[^\n]*another Aldgate tab[^\n]*/g) ?? ["no message"]).join(" / ").slice(0, 300));
+await t1.close(); await t2.waitForTimeout(8000);
+console.log("after closing tab 1, warning still shown:", /running in another Aldgate tab/.test(await txt(t2)));
+await ctx.close();
