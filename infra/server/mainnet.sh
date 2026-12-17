@@ -27,6 +27,11 @@ if [ ! -f "$NODE/config.yml" ]; then
   sed -i 's#rpc_url: "http://127.0.0.1:8114/"#rpc_url: "https://mainnet.ckbapp.dev/"#' "$NODE/config.yml"
   sed -i "s#^  announced_addrs:#  announced_addrs:\n    - \"/ip4/$PUBLIC_IP/tcp/9228\"#" "$NODE/config.yml"
 fi
+# The hub adds this much to every channel a member opens. About 99 CKB of it is
+# reserve, so 130 leaves ~30 CKB to forward a pot to that member (JIT is off here).
+if ! grep -q "auto_accept_channel_ckb_funding_amount" "$NODE/config.yml"; then
+  sed -i 's/^  chain: mainnet$/  chain: mainnet\n  auto_accept_channel_ckb_funding_amount: 13000000000/' "$NODE/config.yml"
+fi
 if [ ! -f "$NODE/ckb/key" ]; then
   (umask 077; openssl rand -hex 32 > "$NODE/ckb/key")
 fi
