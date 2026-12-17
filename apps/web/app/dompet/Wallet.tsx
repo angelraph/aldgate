@@ -237,6 +237,8 @@ export function Wallet() {
   const ready = channels.filter(isReady);
   const spendable = ready.reduce((s, c) => s + ckb(c.local_balance) - ckb(c.offered_tlc_balance), 0);
   const canOpen = (balance ?? 0) >= CHANNEL_CKB + HEADROOM_CKB;
+  // A channel already on its way: pressing again would lock a second deposit.
+  const opening = channels.some((c) => { const u = String(c.state?.state_name ?? "").toUpperCase(); return !u.includes("READY") && !u.includes("CLOS") && !u.includes("SHUTDOWN"); });
   const netLabel = CHAIN === "mainnet" ? "mainnet" : "testnet";
 
   return (
@@ -324,7 +326,10 @@ export function Wallet() {
                 {topupMsg && <p className="mt-2">{topupMsg}</p>}
               </div>
             )}
-            {ready.length === 0 && <>
+            {ready.length === 0 && opening && (
+              <p className="mt-4 text-sm text-muted"><L id="Channel sedang dibuka di chain, biasanya 1 sampai 3 menit. Tidak perlu menekan lagi." en="Your channel is opening on chain, usually 1 to 3 minutes. No need to press again." /></p>
+            )}
+            {ready.length === 0 && !opening && <>
             <button onClick={openChannel} disabled={busy === "channel" || !canOpen} className="btn btn-primary mt-4 disabled:opacity-40">
               {busy === "channel" ? <L id="Membuka…" en="Opening…" /> : <L id={`Buka channel ${CHANNEL_CKB} CKB`} en={`Open a ${CHANNEL_CKB} CKB channel`} />}
             </button>
