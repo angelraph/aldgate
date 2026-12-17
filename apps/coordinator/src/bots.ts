@@ -48,7 +48,7 @@ interface Room {
   createdAt: number;
   judgePaidAt: number | null;
   finishedAt: number | null;
-  log: { at: string; text: string }[];
+  log: { at: string; text: string; en: string }[];
   agents: MemberAgent[];
   judgeOpts: { autoPay: boolean };
   treasurer: CoordinatorApi;
@@ -68,8 +68,9 @@ export function registerDemoRoom(app: FastifyInstance, service: Service, o: Demo
     if (!pubkeys.has(n.name)) pubkeys.set(n.name, String((await (node(n) as unknown as FiberRpcClient).nodeInfo()).pubkey));
     return pubkeys.get(n.name)!;
   };
-  const say = (r: Room, text: string) => {
-    r.log.push({ at: new Date().toISOString(), text });
+  // Every line carries both languages; the page shows the visitor's.
+  const say = (r: Room, text: string, en: string = text) => {
+    r.log.push({ at: new Date().toISOString(), text, en });
     if (r.log.length > 60) r.log.shift();
   };
 
@@ -90,7 +91,7 @@ export function registerDemoRoom(app: FastifyInstance, service: Service, o: Demo
       anon.withToken((await anon.call<{ token: string }>("POST", `/invites/${inviteCode}/join`, { displayName, phone, nodePubkey: await pubkey(n), joinNonce: hex32() })).token);
     const aniApi = await join("Ani (bot)", "0812-9000-0001", ani);
     const budiApi = await join("Budi (bot)", "0812-9000-0002", budi);
-    const youApi = await join("Kamu (dompet demo)", "0812-9000-0009", o.judge);
+    const youApi = await join("Kamu / You (demo)", "0812-9000-0009", o.judge);
 
     const room: Room = {
       id: "room_" + randomBytes(6).toString("hex"),
@@ -121,7 +122,7 @@ export function registerDemoRoom(app: FastifyInstance, service: Service, o: Demo
     await treasurer.call("POST", "/circle/start");
     await treasurer.call("POST", "/round/open");
     room.phase = "waiting_you";
-    say(room, vanish ? "Putaran dibuka. Budi tidak akan membayar." : "Putaran dibuka. Citra menerima pot putaran ini.");
+    say(room, vanish ? "Putaran dibuka. Budi tidak akan membayar." : "Putaran dibuka. Citra menerima pot putaran ini.", vanish ? "Round opened. Budi will not pay." : "Round opened. Citra receives this round's pot.");
     rooms.set(room.id, room);
     return room;
   }
@@ -139,13 +140,14 @@ export function registerDemoRoom(app: FastifyInstance, service: Service, o: Demo
     else if (first.status === "settling" || first.status === "ready") room.phase = "settling";
     else if (room.judgePaidAt) room.phase = "collecting";
     if (prev !== room.phase) {
-      const text: Partial<Record<Phase, string>> = {
-        settling: "Semua setoran terkunci dan disaksikan hub. Kunci dibuka.",
-        settled: "Lunas. Pot sampai ke Citra.",
-        refunding: "Budi tidak membayar. Putaran dibatalkan, setiap setoran dibuka kembali.",
-        refunded: "Semua uang sudah kembali ke penyetornya.",
+      const text: Partial<Record<Phase, [string, string]>> = {
+        settling: ["Semua setoran terkunci dan disaksikan hub. Kunci dibuka.", "Every share is locked and witnessed by the hub. Keys released."],
+        settled: ["Lunas. Pot sampai ke Citra.", "Settled. The pot reached Citra."],
+        refunding: ["Budi tidak membayar. Putaran dibatalkan, setiap setoran dibuka kembali.", "Budi did not pay. The round is cancelled and every share is released."],
+        refunded: ["Semua uang sudah kembali ke penyetornya.", "Every share is back with the person who paid it."],
       };
-      if (text[room.phase]) say(room, text[room.phase]!);
+      const t = text[room.phase];
+      if (t) say(room, t[0], t[1]);
     }
     if (["settled", "refunded"].includes(room.phase) && !room.finishedAt) room.finishedAt = Date.now();
     // Vanish demo: once the visitor paid and the wait is over, the treasurer
@@ -222,7 +224,7 @@ export function registerDemoRoom(app: FastifyInstance, service: Service, o: Demo
     if (!room.judgePaidAt) {
       room.judgePaidAt = Date.now();
       room.judgeOpts.autoPay = true;
-      say(room, "Kamu menekan Bayar. Setoranmu dikunci di Fiber.");
+      say(room, "Kamu menekan Bayar. Setoranmu dikunci di Fiber.", "You pressed Pay. Your share is locked on Fiber.");
     }
     return reply.send({ ok: true });
   });

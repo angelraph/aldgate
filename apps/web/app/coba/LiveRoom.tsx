@@ -18,7 +18,7 @@ type Room = {
   vanish: boolean;
   phase: string;
   youPaid: boolean;
-  log: { at: string; text: string }[];
+  log: { at: string; text: string; en?: string }[];
   circle: { members: { id: string; displayName: string }[]; rounds: Round[] };
 };
 
@@ -150,7 +150,7 @@ export function LiveRoom() {
             <p className="eyebrow mb-2 text-white/50"><L id="Yang terjadi" en="What happened" /></p>
             <ol className="space-y-1.5">
               {room.log.map((l, i) => (
-                <li key={i}><span className="hash mr-2 text-white/40">{l.at.slice(11, 19)}</span>{l.text}</li>
+                <li key={i}><span className="hash mr-2 text-white/40">{l.at.slice(11, 19)}</span><L id={l.text} en={l.en ?? l.text} /></li>
               ))}
             </ol>
           </div>
