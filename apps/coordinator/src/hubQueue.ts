@@ -14,7 +14,7 @@ import { rpc } from "./witness.js";
 const SLOT_MS = 3 * 60_000;
 const norm = (k: string) => k.toLowerCase().replace(/^0x/, "");
 
-type Ch = { pubkey: string; state: { state_name: string } };
+type Ch = { pubkey: string; created_at?: string; state: { state_name: string } };
 
 export function hubOpenQueue(hubRpcUrl: string) {
   let holder: { pubkey: string; at: number } | null = null;
@@ -23,9 +23,13 @@ export function hubOpenQueue(hubRpcUrl: string) {
   /** Channels the hub is still funding, with anyone but `pubkey`. */
   const busyWithOthers = async (pubkey: string) => {
     const { channels } = await rpc<{ channels: Ch[] }>(hubRpcUrl, "list_channels", {}).catch(() => ({ channels: [] as Ch[] }));
+    // Only a recent open counts: a channel left half-open hours ago (a peer that
+    // vanished mid-negotiation) must never block the line for everyone.
+    const recent = Date.now() - SLOT_MS;
     return channels.some((c) => {
       const s = String(c.state.state_name).toUpperCase();
-      return norm(c.pubkey) !== pubkey && !s.includes("READY") && !s.includes("CLOS") && !s.includes("SHUTDOWN");
+      const created = c.created_at ? Number(BigInt(c.created_at)) : 0;
+      return norm(c.pubkey) !== pubkey && created > recent && !s.includes("READY") && !s.includes("CLOS") && !s.includes("SHUTDOWN");
     });
   };
 
