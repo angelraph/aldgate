@@ -54,7 +54,9 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir =
   app.get("/testnet/faucet", async () => ({ address: await faucet.address(), balanceCkb: Number((await faucet.balance()) / CKB) }));
 
   // Step 1: open (or find) the hub's channel to this node.
-  app.post("/testnet/topup", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
+  // Wallets poll this every 5 s while a channel opens; several people behind one
+  // office or campus IP must not lock each other out.
+  app.post("/testnet/topup", { config: { rateLimit: { max: 90, timeWindow: "1 minute" } } }, async (req, reply) => {
     if (network().chain !== "testnet") return reply.status(404).send({ error: "not_found", message: "Top-ups exist on testnet only" });
     const { pubkey, lock } = pubkeyInput.extend({ lock: lockInput.optional() }).parse(req.body);
     const { ready, opening } = await hubChannelTo(pubkey);

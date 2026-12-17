@@ -133,7 +133,7 @@ export function Wallet() {
       const post = async (path: string, body: unknown) => {
         const r = await fetch(`${API}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
         const j = await r.json();
-        if (!r.ok) throw Object.assign(new Error(j.message ?? `HTTP ${r.status}`), { status: r.status });
+        if (!r.ok) throw Object.assign(new Error(j.message ?? `HTTP ${r.status}`), { code: j.error as string | undefined });
         return j;
       };
       const ask = { pubkey: info.pubkey, lock: info.default_funding_lock_script };
@@ -149,10 +149,10 @@ export function Wallet() {
         try {
           s = await post("/testnet/topup", ask);
         } catch (e) {
-          // A dropped request must not end the wait, but a refusal (daily cap,
-          // already given) is final: show it now instead of after 8 minutes.
-          const st = (e as { status?: number }).status;
-          if (st && st >= 400 && st < 500) throw e;
+          // A dropped or rate-limited request must not end the wait, but a refusal
+          // (daily cap, already given, empty faucet) is final: show it now instead of after 8 minutes.
+          const code = (e as { code?: string }).code;
+          if (code === "cap" || code === "already" || code === "faucet") throw e;
         }
       }
       if (s.status !== "ready") throw new Error(lang === "en" ? "The channel is still opening. Try again in a minute." : "Channel masih dibuka. Coba lagi semenit lagi.");
