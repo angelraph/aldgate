@@ -4,3 +4,5 @@ infra/nodes
 **/.next
 apps/coordinator/data
 docs/*.mp4
+video
+submission-draft.md
