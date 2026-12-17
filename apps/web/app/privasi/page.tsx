@@ -15,7 +15,7 @@ const ITEMS: [string, string, string, string][] = [
 export default function Page() {
   return (
     <>
-      <PageHero eyebrowId="Privasi" eyebrowEn="Privacy" titleId="Sesedikit mungkin." titleEn="As little as possible." leadId="Berlaku untuk versi testnet, 15 Desember 2026." leadEn="Applies to the testnet version, 15 December 2026." />
+      <PageHero eyebrowId="Privasi" eyebrowEn="Privacy" titleId="Sesedikit mungkin." titleEn="As little as possible." leadId="Berlaku untuk uji coba testnet dan mainnet, 17 Desember 2026." leadEn="Applies to the testnet and mainnet pilot, 17 December 2026." />
       <Section tone="white">
         <div className="max-w-3xl divide-y divide-line">
           {ITEMS.map(([a, b, c, d]) => (

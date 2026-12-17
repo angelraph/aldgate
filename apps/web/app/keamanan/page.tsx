@@ -63,7 +63,7 @@ const LIVE: [string, string, Status][] = [
   ["Bisa dipasang sebagai aplikasi, halaman tanpa sinyal", "Installable app with an offline page", "live"],
   ["Penerima offline melunasi saat kembali (notifikasi, kunci tunggu 13 hari)", "Offline recipient settles on return (alert, 13 day hold)", "live"],
   ["Hub dan koordinator mainnet di server sendiri", "Mainnet hub and coordinator on our own server", "live"],
-  ["Putaran berbayar di mainnet", "A paid round on mainnet", "building"],
+  ["Arisan 3 putaran di mainnet dengan CKB sungguhan", "A 3 round circle on mainnet with real CKB", "live"],
   ["LSP Fiber v0.11 untuk menampung pembayaran (masih kandidat rilis)", "Fiber v0.11 LSP to buffer payments (still a release candidate)", "building"],
   ["Isi saldo dan tarik ke rupiah (QRIS, bank)", "Top up and cash out in rupiah (QRIS, bank)", "mock"],
   ["Verifikasi nomor lewat SMS atau WhatsApp", "Phone verification by SMS or WhatsApp", "mock"],

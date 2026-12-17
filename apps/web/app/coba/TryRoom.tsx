@@ -146,7 +146,7 @@ export function TryRoom() {
             ))}
           </ol>
           <p className="mt-6 rounded-2xl bg-white/5 p-4 text-xs text-white/55">
-            <L id="Mode latihan: berjalan di perambanmu. Mode langsung di CKB testnet dibuka saat server Aldgate online; sampai itu, lihat arisan testnet sungguhan di halaman Bukti." en="Practice mode: runs in your browser. Live mode on CKB testnet opens when the Aldgate server is online; until then, see the real testnet arisan on the Proof page." />
+            <L id="Arisan undangan ini adalah mode latihan dan berjalan di perambanmu saja. Ruang juri di atas memakai node Fiber sungguhan di CKB testnet, dan arisan sungguhan ada di halaman Bukti." en="This invite circle is practice mode and runs only in your browser. The judge room above uses real Fiber nodes on CKB testnet, and real circles are on the Proof page." />
           </p>
         </div>
       </div>

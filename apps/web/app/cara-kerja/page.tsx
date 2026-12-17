@@ -111,8 +111,8 @@ export default function Page() {
         <div className="prose-al mt-6 max-w-3xl">
           <p>
             <L
-              id="Fiber hanya mengizinkan pembayaran tertahan paling lama 14 hari. Arisan bulanan tidak perlu menahan uang sebulan penuh: jendela setor dibuka paling lama 13 hari sebelum hari kumpul, dan aplikasi menolak jendela yang lebih panjang. Kami juga tidak pernah menunggu batas habis; putaran yang kurang dibatalkan lima menit sebelum jendela ditutup."
-              en="Fiber only lets a payment stay held for up to 14 days. A monthly arisan does not need to hold money for a month: the collection window opens at most 13 days before the meet-up, and the app refuses longer windows. We never wait for the limit either; a short round is cancelled five minutes before the window closes."
+              id="Fiber hanya mengizinkan pembayaran tertahan paling lama 14 hari. Arisan bulanan tidak perlu menahan uang sebulan penuh: jendela setor dibuka paling lama 12 hari sebelum hari kumpul, dan aplikasi menolak jendela yang lebih panjang. Setiap hop di jaringan Fiber menambah sedikit waktu tahanan, jadi kami menyisakan ruang di bawah batas itu. Kami juga tidak pernah menunggu batas habis; putaran yang kurang dibatalkan lima menit sebelum jendela ditutup."
+              en="Fiber only lets a payment stay held for up to 14 days. A monthly arisan does not need to hold money for a month: the collection window opens at most 12 days before the meet-up, and the app refuses longer windows. Each hop on the Fiber network adds a little hold time, so we leave room under the limit. We never wait for the limit either; a short round is cancelled five minutes before the window closes."
             />
           </p>
         </div>

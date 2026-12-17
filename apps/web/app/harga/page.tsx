@@ -73,8 +73,8 @@ export default function Page() {
           <p><L id="Di bank atau dompet digital, memindahkan Rp1.000 saja bisa lebih mahal dari jumlahnya. Di Fiber, pembayaran sekecil itu hampir tidak berbiaya, jadi kami bisa memungut biaya kecil per putaran alih-alih persentase pot." en="On a bank or e-wallet rail, moving Rp1,000 can cost more than the amount itself. On Fiber a payment that small is nearly free, so we can charge a small fee per round instead of a share of the pot." /></p>
           <h3><L id="Contoh: arisan 10 orang, Rp500.000" en="Example: 10 people, Rp500,000" /></h3>
           <p><L id="Pot Rp4.500.000 per putaran (setoran penerima tetap padanya). Biaya Aldgate Rp9.000 per putaran, atau 0,2 persen. Dua belas komunitas dengan sepuluh arisan masing-masing sudah menutup biaya server kami." en="A Rp4,500,000 pot per round (the recipient keeps their own share). The Aldgate fee is Rp9,000 per round, or 0.2 percent. Twelve communities with ten circles each already cover our server costs." /></p>
-          <h3><L id="Selama testnet" en="During testnet" /></h3>
-          <p><L id="Semua gratis. Biaya ditunjukkan di catatan sebagai pembayaran testnet agar terlihat cara kerjanya." en="Everything is free. The fee appears in the record as a testnet payment so you can see how it works." /></p>
+          <h3><L id="Selama masa uji coba" en="During the pilot" /></h3>
+          <p><L id="Semua gratis, di testnet maupun mainnet: Aldgate belum memungut biaya apa pun. Biaya di atas adalah rencana setelah masa uji coba, dan akan diumumkan sebelum berlaku." en="Everything is free, on testnet and on mainnet: Aldgate charges no fee yet. The fee above is the plan for after the pilot, and will be announced before it applies." /></p>
         </div>
       </Section>
       <NextPage href="/faq" id="Pertanyaan umum" en="Common questions" />
