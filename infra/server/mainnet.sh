@@ -32,6 +32,11 @@ fi
 if ! grep -q "auto_accept_channel_ckb_funding_amount" "$NODE/config.yml"; then
   sed -i 's/^  chain: mainnet$/  chain: mainnet\n  auto_accept_channel_ckb_funding_amount: 13000000000/' "$NODE/config.yml"
 fi
+# A wallet's 150 CKB channel reaches the hub as ~50 CKB once its reserve is taken
+# out, below fnn's default 100 CKB minimum, so accept from 40.
+if ! grep -q "open_channel_auto_accept_min_ckb_funding_amount" "$NODE/config.yml"; then
+  sed -i 's/^  chain: mainnet$/  chain: mainnet\n  open_channel_auto_accept_min_ckb_funding_amount: 4000000000/' "$NODE/config.yml"
+fi
 if [ ! -f "$NODE/ckb/key" ]; then
   (umask 077; openssl rand -hex 32 > "$NODE/ckb/key")
 fi
