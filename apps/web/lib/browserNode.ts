@@ -45,9 +45,36 @@ function set(patch: Partial<State>) {
   for (const l of listeners) l();
 }
 
+// @fiber-pay/sdk 0.3.3 writes the testnet Fiber contracts into the node config
+// whatever the network, so a mainnet node waits forever for cells that do not
+// exist there. On mainnet, swap in the official mainnet deployment (fiber-scripts
+// deployment/mainnet/migrations/2025-02-28-114908.json, as the mainnet hub uses).
+const MAINNET_SCRIPTS: [string, string][] = [
+  ["0x6c67887fe201ee0c7853f1682c0b77c0e6214044c156c7558269390a8afa6d7c", "0xe45b1f8f21bff23137035a3ab751d75b36a981deec3e7820194b9c042967f4f1"],
+  ["0x3cb7c0304fe53f75bb5727e2484d0beae4bd99d979813c6fc97c3cca569f10f6", "0x64818d82a372312fb007c480391e1b9759d21b2c7f7959b9c177d72cdc243394"],
+  ["0x740dee83f87c6f309824d8fd3fbdd3c8380ee6fc9acc90b1a748438afcdf81d8", "0x2d45c4d3ed3e942f1945386ee82a5d1b7e4bb16d7fe1ab015421174ab747406c"],
+  ["0xf7e458887495cf70dd30d1543cad47dc1dfe9d874177bf19291e4db478d5751b", "0xdb16e6dcb17f670e5fb7c556d81e522ec5edb069ad2fa3e898e7ccea6c26a39f"],
+  ["0x5a5288769cecde6451cb5d301416c297a6da43dc3ac2f3253542b4082478b19b", "0x95006eee7b4c0c8ad66e0514c88ed0ae43fc8db27793427de86a348ec720b9d6"],
+];
+
+function useMainnetScripts(m: Sdk) {
+  const cb = m.ConfigBuilder as unknown as { build: (c: { network: string }) => string; __aldgate?: true };
+  if (cb.__aldgate) return;
+  const build = cb.build.bind(cb);
+  cb.build = (c) => {
+    let yaml = build(c);
+    if (c.network === "mainnet") for (const [from, to] of MAINNET_SCRIPTS) yaml = yaml.split(from).join(to);
+    return yaml;
+  };
+  cb.__aldgate = true;
+}
+
 export function loadSdk(): Promise<Sdk> {
   if (sdk) return Promise.resolve(sdk);
-  return import("@fiber-pay/sdk/browser").then((m) => (sdk = m));
+  return import("@fiber-pay/sdk/browser").then((m) => {
+    useMainnetScripts(m);
+    return (sdk = m);
+  });
 }
 
 export function currentNode(): BrowserNode | null {
