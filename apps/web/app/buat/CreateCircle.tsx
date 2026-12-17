@@ -41,7 +41,7 @@ export function CreateCircle() {
     setFirst(d.toISOString().slice(0, 10));
   }, []);
 
-  const maxWindow = every === "week" ? 6 : 13;
+  const maxWindow = every === "week" ? 6 : 12; // holds stay under 13 days (see hold.ts)
   const win = Math.min(windowDays, maxWindow);
   const pot = share * (size - 1);
   const fee = MAINNET ? 0 : 1000 * (size - 1);

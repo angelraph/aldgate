@@ -83,11 +83,16 @@ describe("hold invoices", () => {
     expect(finalExpiryFor(20 * 24 * 3600)).toBe(MAX_FINAL_EXPIRY_MS);
   });
 
+  it("leaves a day under Fiber's 14 day limit for the hops", () => {
+    expect(finalExpiryFor(13 * 24 * 3600)).toBeLessThanOrEqual(13 * 24 * 3600 * 1000);
+    expect(MAX_FINAL_EXPIRY_MS + 24 * 3600 * 1000).toBeLessThanOrEqual(14 * 24 * 3600 * 1000);
+  });
+
   it("refuses a collection window longer than a hold can last", async () => {
     const { client } = fakeNode();
     const { paymentHash } = await newPreimage();
     await expect(
       createHoldInvoice(client, { amountBase: 1n, paymentHash, expirySeconds: 14 * 24 * 3600, description: "x" }),
-    ).rejects.toThrow(/14 days/);
+    ).rejects.toThrow(/13 days/);
   });
 });

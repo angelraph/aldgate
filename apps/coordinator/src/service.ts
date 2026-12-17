@@ -35,6 +35,7 @@ import {
   unitFor,
   network,
   assertWindowFits,
+  MAX_FINAL_EXPIRY_MS,
   preimageMatches,
   sha256Hex,
   type FiberScript,
@@ -109,7 +110,9 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 const PUBKEY = /^0[23][0-9a-f]{64}$/i;
 const HEX32 = /^0x[0-9a-f]{64}$/i;
 /** Longest hold Fiber allows, minus the 2 h final-expiry margin and a minute. */
-const MAX_HOLD_SECONDS = 14 * 86400 - 7200 - 60;
+// The guarantee's invoice gets final expiry = hold + 2 h, which must stay under
+// MAX_FINAL_EXPIRY_MS (14 days less a day for the hops), or no route exists.
+const MAX_HOLD_SECONDS = Math.floor(MAX_FINAL_EXPIRY_MS / 1000) - 7200 - 60;
 
 export type OrderMode = "fixed" | "kocok" | "lelang";
 
@@ -1122,8 +1125,15 @@ export class Service {
     if (r === "Paid" && g.status === "forfeiting") next = "forfeited";
     if ((r === "Cancelled" || r === "Expired") && ["releasing", "renewing"].includes(g.status)) next = "released";
     if (r === "Expired" && ["locked", "paying", "invoiced"].includes(g.status)) next = "lapsed";
-    if (next === g.status) return;
     const circle = await this.circle(g.circleId);
+    // A guarantee the payer could not send (no route, an old invoice) is not
+    // retried forever: while its round has not opened, cancel it and issue a
+    // fresh one, which gets a new hash and an expiry that fits today's rules.
+    if (next === "failed") {
+      const [target] = await this.db.select().from(rounds).where(and(eq(rounds.circleId, g.circleId), eq(rounds.number, g.roundNumber)));
+      if (!target || target.status === "scheduled") next = "renewing";
+    }
+    if (next === g.status) return;
     await this.db.transaction(async (tx) => {
       await tx.update(guarantees).set({ status: next }).where(eq(guarantees.id, g.id));
       if (["locked", "settled", "released", "forfeited", "lapsed"].includes(next)) {

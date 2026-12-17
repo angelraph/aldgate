@@ -59,7 +59,15 @@ export interface PayCapableClient {
 
 /** Fiber requires the final TLC expiry delta to be between 16 hours and 14 days. */
 export const MIN_FINAL_EXPIRY_MS = 16 * 60 * 60 * 1000;
-export const MAX_FINAL_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
+/** Fiber refuses a payment whose total TLC expiry is over 14 days. */
+export const FIBER_MAX_TLC_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
+/**
+ * Every hop adds its tlc_expiry_delta on top of the invoice's final expiry (the
+ * hub's is 4 hours), so a hold right at 14 days has no route at all ("no path
+ * found"). Keep a full day for the hops.
+ */
+export const HOP_EXPIRY_MARGIN_MS = 24 * 60 * 60 * 1000;
+export const MAX_FINAL_EXPIRY_MS = FIBER_MAX_TLC_EXPIRY_MS - HOP_EXPIRY_MARGIN_MS;
 
 export interface CreateHoldInvoiceInput {
   amountBase: bigint;
@@ -84,7 +92,7 @@ export function finalExpiryFor(expirySeconds: number): number {
 export function assertWindowFits(expirySeconds: number): void {
   if (expirySeconds <= 0) throw new Error("Collection window must be positive");
   if (expirySeconds * 1000 + 2 * 60 * 60 * 1000 > MAX_FINAL_EXPIRY_MS) {
-    throw new Error("Collection window is too long: Fiber holds last at most 14 days");
+    throw new Error("Collection window is too long: Fiber holds last at most 13 days here");
   }
 }
 
