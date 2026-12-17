@@ -61,6 +61,34 @@ export function hubOpenQueue(hubRpcUrl: string) {
 
 export type HubOpenQueue = ReturnType<typeof hubOpenQueue>;
 
+// A channel open that never finished its funding negotiation (the member closed
+// the tab, lost signal, or the browser slept) keeps the hub's coins reserved for
+// it, and while it does every other open fails with "capacity not enough". Fiber
+// lets a channel be abandoned before its funding transaction is signed, so do
+// that once it has sat for a few minutes. Nothing was sent on chain yet, so
+// nobody loses anything; the member can simply open again.
+const STUCK_STATES = ["NEGOTIATINGFUNDING", "COLLABORATINGFUNDINGTX"];
+const STUCK_MS = 6 * 60_000;
+
+export function sweepStuckOpens(hubRpcUrl: string, log: (msg: string) => void) {
+  const sweep = async () => {
+    const { channels } = await rpc<{ channels: (Ch & { channel_id: string })[] }>(hubRpcUrl, "list_channels", {}).catch(() => ({ channels: [] as (Ch & { channel_id: string })[] }));
+    const now = Date.now();
+    for (const c of channels) {
+      const s = String(c.state.state_name).toUpperCase();
+      const created = c.created_at ? Number(BigInt(c.created_at)) : 0;
+      if (!STUCK_STATES.includes(s) || !created || now - created < STUCK_MS) continue;
+      await rpc(hubRpcUrl, "abandon_channel", { channel_id: c.channel_id })
+        .then(() => log(`abandoned stuck channel open ${c.channel_id} (${s}, ${Math.round((now - created) / 60_000)} min)`))
+        .catch((e) => log(`could not abandon ${c.channel_id}: ${(e as Error).message}`));
+    }
+  };
+  const t = setInterval(() => void sweep(), 60_000);
+  t.unref?.();
+  void sweep();
+  return () => clearInterval(t);
+}
+
 export function registerHubQueue(app: FastifyInstance, queue: HubOpenQueue) {
   const input = z.object({ pubkey: z.string().regex(/^(0x)?0[23][0-9a-fA-F]{64}$/) });
   // Wallets poll this every few seconds while they wait their turn.

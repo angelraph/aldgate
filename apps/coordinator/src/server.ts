@@ -29,7 +29,7 @@ import { Attestor, hubWitness, rpcFeeNode } from "./witness.js";
 import { hubLiquidity } from "./liquidity.js";
 import { registerDemoRoom, type DemoRoomOptions } from "./bots.js";
 import { registerTopup } from "./topup.js";
-import { hubOpenQueue, registerHubQueue } from "./hubQueue.js";
+import { hubOpenQueue, registerHubQueue, sweepStuckOpens } from "./hubQueue.js";
 import { registerRouteHints } from "./routehints.js";
 import { registerPush } from "./push.js";
 
@@ -87,6 +87,8 @@ export async function buildServer(opts: {
   databaseUrl?: string;
   dataDir?: string;
   hubRpcUrl?: string;
+  /** Abandon hub channel opens stuck before funding (default on with hubRpcUrl). */
+  hubSweep?: boolean;
   asset?: AssetName;
   chain?: "testnet" | "mainnet";
   /** Public websocket address of the hub that browser wallets open channels to. */
@@ -418,6 +420,10 @@ export async function buildServer(opts: {
   });
   const openQueue = opts.hubRpcUrl ? hubOpenQueue(opts.hubRpcUrl) : undefined;
   if (openQueue) registerHubQueue(app, openQueue);
+  if (opts.hubRpcUrl && opts.hubSweep !== false) {
+    const stop = sweepStuckOpens(opts.hubRpcUrl, (m) => app.log.warn(m));
+    app.addHook("onClose", async () => stop());
+  }
   if (opts.hubRpcUrl && network().chain === "testnet" && opts.topup !== false) registerTopup(app, opts.hubRpcUrl, opts.dataDir, openQueue);
   return { app, service };
 }
