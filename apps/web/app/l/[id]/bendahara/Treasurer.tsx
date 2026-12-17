@@ -7,7 +7,7 @@ import { L, useT } from "@/lib/lang";
 import { api, currentRound, formatAmount, useCircle } from "@/lib/app";
 import { Offline, StatusPill } from "@/components/app/Bits";
 
-const SITE = "https://aldgate-five.vercel.app";
+import { SITE } from "@/lib/chain";
 
 export function Treasurer() {
   const t = useT();
