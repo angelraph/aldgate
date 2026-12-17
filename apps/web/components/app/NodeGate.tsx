@@ -38,7 +38,7 @@ export function NodeGate({ compact = false }: { compact?: boolean }) {
   }
   if (!support) return null;
   if (!support.isolated) {
-    return <p className="card p-4 text-sm text-muted"><L id="Muat ulang halaman ini sekali untuk menyalakan node di browser." en="Reload this page once to run the node in your browser." /></p>;
+    return <IsolationReload />;
   }
 
   const go = async () => {
@@ -72,5 +72,25 @@ export function NodeGate({ compact = false }: { compact?: boolean }) {
       {phase === "starting" && <p className="mt-2 text-xs text-muted"><L id="Pertama kali butuh 10 sampai 30 detik." en="The first start takes 10 to 30 seconds." /></p>}
       {error && <p className="mt-2 text-sm text-signal">{error}</p>}
     </div>
+  );
+}
+
+// The browser node needs cross-origin isolation, which the headers only give on
+// a full page load. Arriving through a client-side link skips them, so reload
+// once by ourselves (guarded, so a browser that never isolates is not looped).
+function IsolationReload() {
+  const [tried, setTried] = useState(false);
+  useEffect(() => {
+    const key = "aldgate:isolation-reload:" + location.pathname;
+    if (sessionStorage.getItem(key)) { setTried(true); return; }
+    sessionStorage.setItem(key, "1");
+    location.reload();
+  }, []);
+  return (
+    <p className="card p-4 text-sm text-muted">
+      {tried
+        ? <L id="Browser ini belum bisa menjalankan node. Muat ulang halaman, atau coba Chrome terbaru." en="This browser could not run the node yet. Reload the page, or try a recent Chrome." />
+        : <L id="Menyiapkan node di browser…" en="Getting the node ready in your browser…" />}
+    </p>
   );
 }
