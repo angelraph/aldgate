@@ -122,6 +122,7 @@ async function startOnce(opts: { password?: string; usePassword: boolean; lang?:
     const n = new m.FiberBrowserNode({ network: CHAIN, credential, nodeConfig: { logLevel: localStorage.getItem("aldgate:debug") ? "info" : "error" } });
     const info = await n.start(opts.usePassword ? { password: opts.password } : {});
     node = n;
+    activeCredential = credential;
     if (process.env.NODE_ENV !== "production") (window as unknown as { __aldgateNode: unknown }).__aldgateNode = n;
     saveNodeKey(info.pubkey);
     set({ phase: "running", info });
@@ -129,9 +130,34 @@ async function startOnce(opts: { password?: string; usePassword: boolean; lang?:
   }
 }
 
+let activeCredential: { getCkbSecretKey(): Promise<Uint8Array | undefined> } | null = null;
+
+/**
+ * Send every CKB this wallet holds on chain (not in a channel) to `address`.
+ * Closing a channel only returns the channel's coins; whatever stayed at the
+ * top-up address needs an ordinary transfer, which the Fiber node cannot make.
+ * Signed here with the wallet's own CKB key, which never leaves the browser.
+ */
+export async function sendAllOnChain(address: string): Promise<{ txHash: string; ckb: number }> {
+  if (!node || !activeCredential) throw new Error("Start the wallet first.");
+  const key = await activeCredential.getCkbSecretKey();
+  if (!key) throw new Error("This wallet has no on-chain key.");
+  const { ccc } = await import("@ckb-ccc/core");
+  const client = CHAIN === "mainnet" ? new ccc.ClientPublicMainnet() : new ccc.ClientPublicTestnet();
+  const signer = new ccc.SignerCkbPrivateKey(client, ccc.hexFrom(key));
+  const to = await ccc.Address.fromString(address.trim(), client);
+  const tx = ccc.Transaction.from({ outputs: [{ lock: to.script }], outputsData: ["0x"] });
+  await tx.completeInputsAll(signer);
+  if (tx.inputs.length === 0) throw new Error("Nothing on chain to send.");
+  await tx.completeFeeChangeToOutput(signer, 0, 1000);
+  const txHash = await signer.sendTransaction(tx);
+  return { txHash, ckb: Number(tx.outputs[0]!.capacity) / 1e8 };
+}
+
 export async function stopNode() {
   await node?.stop().catch(() => undefined);
   node = null;
+  activeCredential = null;
   set({ phase: "idle", info: null });
 }
 

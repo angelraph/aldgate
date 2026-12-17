@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { L, useLang } from "@/lib/lang";
-import { CHAIN, aldgateNetwork, connectHub, ensureHub, isReady, sdkNow, stopNode, useBrowserNode, currentNode, type NetworkInfo } from "@/lib/browserNode";
+import { CHAIN, aldgateNetwork, connectHub, ensureHub, isReady, sdkNow, sendAllOnChain, stopNode, useBrowserNode, currentNode, type NetworkInfo } from "@/lib/browserNode";
 import { addressToScript } from "@/lib/ckbAddress";
 import { API, numberLocale } from "@/lib/app";
 import { useAgents } from "@/lib/memberAgent";
@@ -210,6 +210,30 @@ export function Wallet() {
     }
   };
 
+  // What is left at the top-up address (the channel reserve change, a top-up
+  // never put in a channel) goes out with an ordinary transfer.
+  const sendOnChain = async () => {
+    setWithdrawMsg("");
+    try {
+      addressToScript(withdrawTo, CHAIN);
+    } catch (e) {
+      setWithdrawMsg((e as Error).message);
+      return;
+    }
+    setBusy("onchain");
+    try {
+      const r = await sendAllOnChain(withdrawTo);
+      setWithdrawMsg(lang === "en"
+        ? `Sent ${r.ckb.toFixed(2)} CKB on chain. Transaction ${r.txHash.slice(0, 18)}…`
+        : `Terkirim ${r.ckb.toFixed(2)} CKB on-chain. Transaksi ${r.txHash.slice(0, 18)}…`);
+      await refresh();
+    } catch (e) {
+      setWithdrawMsg((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  };
+
   const ready = channels.filter(isReady);
   const spendable = ready.reduce((s, c) => s + ckb(c.local_balance) - ckb(c.offered_tlc_balance), 0);
   const canOpen = (balance ?? 0) >= CHANNEL_CKB + HEADROOM_CKB;
@@ -344,6 +368,15 @@ export function Wallet() {
             <button onClick={withdraw} disabled={!withdrawTo.trim() || busy === "withdraw" || ready.length === 0} className="btn mt-3 h-10 bg-ink text-sm text-white disabled:opacity-40">
               {busy === "withdraw" ? <L id="Menutup…" en="Closing…" /> : <L id="Tutup dan tarik" en="Close and withdraw" />}
             </button>
+            <button onClick={sendOnChain} disabled={!withdrawTo.trim() || busy === "onchain" || !(balance && balance > 0)} className="btn ml-2 mt-3 h-10 border border-line text-sm disabled:opacity-40">
+              {busy === "onchain"
+                ? <L id="Mengirim…" en="Sending…" />
+                : <L id={`Kirim saldo on-chain (${(balance ?? 0).toFixed(2)} CKB)`} en={`Send on-chain balance (${(balance ?? 0).toFixed(2)} CKB)`} />}
+            </button>
+            <p className="mt-2 text-xs text-muted">
+              <L id="Menutup channel mengembalikan isi channel. CKB yang tidak pernah masuk channel tetap di alamat isi saldo; tombol kedua mengirim semuanya ke alamat yang sama."
+                en="Closing a channel returns what was in it. CKB that never went into a channel stays at the top-up address; the second button sends all of it to the same address." />
+            </p>
             {withdrawMsg && <p className="mt-2 text-sm">{withdrawMsg}</p>}
           </div>
 
