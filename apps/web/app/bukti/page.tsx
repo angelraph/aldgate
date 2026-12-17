@@ -8,7 +8,7 @@ import { evidence, recordedStats, settleSeconds, shortHash, spikeRun, tickerRows
 import browserRun from "@/data/browser-ckb.json";
 import mainnetRun from "@/data/mainnet-ckb.json";
 
-export const metadata: Metadata = { title: "Bukti", description: "Setiap pembayaran Aldgate yang dijalankan di CKB testnet, dengan hash pembayaran dan catatan yang bisa diperiksa." };
+export const metadata: Metadata = { title: "Bukti", description: "Setiap pembayaran Aldgate yang dijalankan di CKB testnet dan mainnet, dengan hash pembayaran dan catatan yang bisa diperiksa." };
 
 const GH = "https://github.com/angelraph/aldgate/blob/main/docs";
 const cap = (r?: string) => (r ? r.charAt(0).toUpperCase() + r.slice(1) : "");
@@ -35,8 +35,8 @@ export default function Page() {
         eyebrowId="Bukti" eyebrowEn="Proof"
         titleId={<>Jangan percaya kami. <span className="text-white/50">Periksa hashnya.</span></>}
         titleEn={<>Don't trust us. <span className="text-white/50">Check the hashes.</span></>}
-        leadId="Semua angka di halaman ini berasal dari node Fiber sungguhan (fnn v0.10.1) di CKB testnet. Hasil mentahnya ada di GitHub, dan catatan arisannya bisa kamu periksa sendiri di peramban."
-        leadEn="Every number on this page came from real Fiber nodes (fnn v0.10.1) on CKB testnet. The raw results are on GitHub, and you can check the arisan record yourself in your browser."
+        leadId="Semua angka di halaman ini berasal dari node Fiber sungguhan (fnn v0.10.1): sebagian besar di CKB testnet, dan satu arisan utuh di CKB mainnet dengan CKB sungguhan. Hasil mentahnya ada di GitHub, dan catatan arisannya bisa kamu periksa sendiri di peramban."
+        leadEn="Every number on this page came from real Fiber nodes (fnn v0.10.1): most on CKB testnet, and one whole circle on CKB mainnet with real CKB. The raw results are on GitHub, and you can check the arisan record yourself in your browser."
       >
         <div className="mt-10"><LiveStats recorded={stats} dark /></div>
       </PageHero>

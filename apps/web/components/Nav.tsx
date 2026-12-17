@@ -47,8 +47,8 @@ export function Nav() {
           <Link href="/bukti" className="text-center text-[13px] text-white/70 sm:truncate sm:text-left transition hover:text-white">
             <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse-dot rounded-full bg-jade-bright align-middle" />
             {MAINNET
-              ? <L id="CKB mainnet: CKB sungguhan, hanya di dompetmu sendiri. Bukti testnet ada di sini" en="CKB mainnet: real CKB, kept only in your own wallet. The testnet proof is here" />
-              : <L id="Berjalan di CKB testnet lewat Fiber Network. Lihat buktinya" en="Running on CKB testnet over Fiber Network. See the proof" />}
+              ? <L id="CKB mainnet: CKB sungguhan, hanya di dompetmu sendiri. Lihat arisan mainnet yang sudah lunas" en="CKB mainnet: real CKB, kept only in your own wallet. See a mainnet circle settled with real CKB" />
+              : <L id="Berjalan di CKB testnet lewat Fiber Network. Lihat buktinya, termasuk arisan di mainnet" en="Running on CKB testnet over Fiber Network. See the proof, mainnet run included" />}
             <span aria-hidden> →</span>
           </Link>
           <div className="hidden shrink-0 sm:block"><NetSwitch /></div>

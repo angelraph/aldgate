@@ -19,7 +19,7 @@ const COLS = [
   {
     id: "Kepercayaan", en: "Trust",
     links: [
-      ["/bukti", "Bukti di testnet", "Testnet proof"],
+      ["/bukti", "Bukti testnet dan mainnet", "Testnet and mainnet proof"],
       ["/keamanan", "Keamanan", "Security"],
       ["/verifikasi", "Verifikasi undian", "Verify a draw"],
       ["/privasi", "Privasi", "Privacy"],

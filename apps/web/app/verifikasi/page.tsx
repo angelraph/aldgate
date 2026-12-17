@@ -17,7 +17,7 @@ export default function Page() {
       <Section>
         <Verifier />
       </Section>
-      <NextPage href="/bukti" id="Semua bukti testnet" en="All the testnet proof" />
+      <NextPage href="/bukti" id="Semua bukti, testnet dan mainnet" en="All the proof, testnet and mainnet" />
     </>
   );
 }

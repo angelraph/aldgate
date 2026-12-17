@@ -38,7 +38,7 @@ export default function Home() {
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-jade-glow" />
               </span>
               {MAINNET
-                ? <L id="CKB mainnet lewat Fiber Network. Bukti lengkap di testnet" en="On CKB mainnet over Fiber Network. Full proof on testnet" />
+                ? <L id="CKB mainnet lewat Fiber Network. Arisan 3 putaran sudah lunas di sini" en="On CKB mainnet over Fiber Network. A 3 round circle has settled here" />
                 : <L id="Berjalan di CKB testnet lewat Fiber Network" en="Running on CKB testnet over Fiber Network" />} →
             </Link>
             <h1 className="display mt-6 text-[14vw] sm:text-7xl lg:text-[5.8rem]">
