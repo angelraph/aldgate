@@ -80,10 +80,10 @@ export function registerTopup(app: FastifyInstance, hubRpcUrl: string, dataDir =
       }
     }
     const last = openedAt.get(norm(pubkey));
-    if (last && Date.now() - last < 2 * 60_000) {
-      // An open that left no channel after 40 s went into a dead session (the
+    if (last && Date.now() - last < 3 * 60_000) {
+      // An open that left no channel after 100 s went into a dead session (the
       // browser slept or reloaded). Drop it so the browser's reconnect is fresh.
-      if (Date.now() - last > 40_000) {
+      if (Date.now() - last > 100_000) {
         await rpc(hubRpcUrl, "disconnect_peer", { pubkey: `0x${norm(pubkey)}` }).catch(() => undefined);
         openedAt.delete(norm(pubkey)); // the next poll, after the browser reconnects, opens again
       }

@@ -124,8 +124,21 @@ export function aldgateNetwork(): Promise<NetworkInfo | null> {
   return netPromise;
 }
 
+// The WASM node panics if a second session to the hub opens while the first
+// is still registered (its gossip actor is registered twice). That happens when
+// two callers dial at once, or when we dial while the node is already
+// reconnecting by itself after a drop. So: one dial at a time, and after a drop
+// give the node a few seconds to come back on its own before dialling.
+let dialing: Promise<`0x${string}`> | null = null;
+let hubSeen = false;
+
 /** Connect to the Aldgate hub (or a public peer) and return its pubkey once the peer shows up. */
-export async function connectHub(n: BrowserNode, fallbackPeer?: string): Promise<`0x${string}`> {
+export function connectHub(n: BrowserNode, fallbackPeer?: string): Promise<`0x${string}`> {
+  dialing ??= dialHub(n, fallbackPeer).finally(() => { dialing = null; });
+  return dialing;
+}
+
+async function dialHub(n: BrowserNode, fallbackPeer?: string): Promise<`0x${string}`> {
   const net = await aldgateNetwork();
   const addr = net?.hubWss ?? fallbackPeer;
   if (!addr) throw new Error("No hub address");
@@ -134,16 +147,23 @@ export async function connectHub(n: BrowserNode, fallbackPeer?: string): Promise
     const list = (await n.listPeers()).peers;
     return list.find((x) => (net?.hubPubkey && String(x.pubkey).replace(/^0x/, "") === net.hubPubkey.replace(/^0x/, "")) || (peerId && String(x.address).includes(peerId)));
   };
-  // Dialling a peer that is already connected makes the WASM node panic
-  // (its gossip actor is registered twice), so only dial when the hub is missing.
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const already = await findHub();
-  if (already) return already.pubkey as `0x${string}`;
+  if (already) { hubSeen = true; return already.pubkey as `0x${string}`; }
+  if (hubSeen) {
+    // A drop: the old session may still be closing, or the node may be redialling.
+    for (let i = 0; i < 5; i++) {
+      await sleep(2000);
+      const back = await findHub();
+      if (back) return back.pubkey as `0x${string}`;
+    }
+  }
   await n.connectPeer({ address: addr });
   const deadline = Date.now() + 25_000;
   while (Date.now() < deadline) {
     const p = await findHub();
-    if (p) return p.pubkey as `0x${string}`;
-    await new Promise((r) => setTimeout(r, 1500));
+    if (p) { hubSeen = true; return p.pubkey as `0x${string}`; }
+    await sleep(1500);
   }
   throw new Error("The hub did not answer");
 }
