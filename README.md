@@ -1,4 +1,4 @@
-﻿# Aldgate
+# Aldgate
 
 [![CI](https://github.com/angelraph/aldgate/actions/workflows/ci.yml/badge.svg)](https://github.com/angelraph/aldgate/actions/workflows/ci.yml)
 
