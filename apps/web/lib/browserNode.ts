@@ -88,8 +88,31 @@ export function loadSdk(): Promise<Sdk> {
 type FiberFactory = () => unknown;
 let engine: Promise<FiberFactory> | null = null;
 let engineReady = false;
+
+// The same file from the npm mirror: many connections get it far faster than
+// from our host (16 MB in about 15 s against several minutes in our tests). It
+// runs only if its SHA-256 matches the exact fiber-js 0.10.1 file we build
+// with; on any failure the copy bundled with the site is used instead.
+const ENGINE_CDN = "https://cdn.jsdelivr.net/npm/@nervosnetwork/fiber-js@0.10.1/dist/index.js";
+const ENGINE_SHA256 = "5873d2c131a855c75656fe745fc9a9b0d8b30be040d18ba9a76a12c23b816fad";
+async function engineFromCdn(): Promise<unknown> {
+  const ctl = new AbortController();
+  const stall = setTimeout(() => ctl.abort(), 120_000);
+  try {
+    const res = await fetch(ENGINE_CDN, { signal: ctl.signal, mode: "cors" });
+    if (!res.ok) throw new Error(`mirror ${res.status}`);
+    const buf = await res.arrayBuffer();
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf)), (b) => b.toString(16).padStart(2, "0")).join("");
+    if (hash !== ENGINE_SHA256) throw new Error("mirror file does not match");
+    const url = URL.createObjectURL(new Blob([buf], { type: "text/javascript" }));
+    try { return await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url); }
+    finally { URL.revokeObjectURL(url); }
+  } finally { clearTimeout(stall); }
+}
+
 export function preloadEngine(): Promise<FiberFactory> {
-  engine ??= import("@nervosnetwork/fiber-js")
+  engine ??= engineFromCdn()
+    .catch(() => import("@nervosnetwork/fiber-js"))
     .then((mod) => {
       const m = mod as unknown as { Fiber?: new () => unknown; default?: { Fiber?: new () => unknown } };
       const Fiber = m.Fiber ?? m.default?.Fiber;
