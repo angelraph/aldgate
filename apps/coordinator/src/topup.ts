@@ -19,7 +19,8 @@ const CKB = 100_000_000n;
 const CHANNEL_BASE = 400n * CKB;
 /** What the hub sends over it: enough for a few circle shares. */
 const GIFT_BASE = 200n * CKB;
-const DAILY_CAP = 40;
+// Each new wallet can use two slots (reserve on chain, then the gift). The faucet balance is the real limit.
+const DAILY_CAP = Number(process.env.TOPUP_DAILY_CAP ?? 100);
 
 const norm = (k: string) => k.toLowerCase().replace(/^0x/, "");
 const hex = (n: bigint) => `0x${n.toString(16)}`;
