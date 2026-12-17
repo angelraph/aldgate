@@ -9,9 +9,15 @@
 // complete, so a recipient who was offline collects simply by opening Aldgate.
 
 import { useEffect, useRef, useState } from "react";
-import { CoordinatorApi, MemberAgent, type AgentClient, type KeyStore } from "@aldgate/fiber";
+import { CoordinatorApi, MemberAgent, setChain, type AgentClient, type KeyStore } from "@aldgate/fiber";
 import { API, sessions, type Session } from "./app";
 import { aldgateNetwork, currentNode, ensureHub, useBrowserNode } from "./browserNode";
+import { CHAIN } from "./chain";
+
+// The shared package reads the chain from process.env, which Next only inlines
+// for literal process.env.NEXT_PUBLIC_* reads, so in the browser it always saw
+// testnet and wrote "Fibt" invoices that a mainnet node refuses. Tell it here.
+setChain(CHAIN);
 
 /** Payer keys live in this browser only. Losing them just means the round refunds. */
 class LocalKeys implements KeyStore {
