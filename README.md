@@ -70,6 +70,8 @@ All of these ran on real Fiber nodes (fnn v0.10.1) on CKB testnet. The full reco
 
 **Three real browser wallets, no bots** (`c_pqVmO5B7m8P-rA`, 15 December). Three people's wallets ran as Fiber nodes in three browser tabs, each funded by the one tap top up. They created and joined the circle through the site, two paid from their browsers, and the recipient's browser settled the pot by itself (200 to 206.06 CKB). The recipient then locked their guarantee for round 2 from the same browser.
 
+**A whole circle from three browser wallets** (`c_NNIM8F4jOy5dlA`, 17 December, `docs/e2e-results-browser-ckb.json`). Three new wallets, two on the live site and one local, each funded by the test top up. All three rounds ran from the site with one tap per payment and settled in 203, 150 and 61 seconds from open, including the clicks. The rolling guarantee was locked each round and all of it was released at the end. 66 events and 3 hub signatures.
+
 ## Try it
 
 **Two minutes:** open https://aldgate-five.vercel.app/coba and play both judge room runs. They are real testnet recordings with real circle IDs.

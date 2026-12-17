@@ -5,6 +5,7 @@ import { LiveStats } from "@/components/LiveStats";
 import { HashTicker } from "@/components/motion/HashTicker";
 import { H2, NextPage, PageHero, Pill, Section } from "@/components/Page";
 import { evidence, recordedStats, settleSeconds, shortHash, spikeRun, tickerRows } from "@/lib/evidence";
+import browserRun from "@/data/browser-ckb.json";
 
 export const metadata: Metadata = { title: "Bukti", description: "Setiap pembayaran Aldgate yang dijalankan di CKB testnet, dengan hash pembayaran dan catatan yang bisa diperiksa." };
 
@@ -100,6 +101,44 @@ export default function Page() {
           ))}
         </div>
         <a href={`${GH}/e2e-results-ckb.json`} className="mt-6 inline-block text-sm font-semibold text-jade underline-offset-4 hover:underline">e2e-results-ckb.json ↗</a>
+      </Section>
+
+      <Section>
+        <p className="eyebrow text-muted"><L id="Tiga dompet browser, satu arisan utuh" en="Three browser wallets, one whole circle" /></p>
+        <H2 id="Tiga orang, tiga putaran, semua lunas dari browser." en="Three people, three rounds, all settled from the browser." />
+        <p className="mt-4 max-w-2xl text-muted">
+          <L
+            id={`17 Desember, tanpa bot dan tanpa skrip. Setiap anggota menjalankan node Fiber di tab browsernya sendiri (dua di aldgate-five.vercel.app, satu lokal), diisi dengan tombol isi saldo uji. Bendahara membuat arisan di situs, dua lainnya bergabung lewat kode undangan, lalu setiap putaran dibayar dengan satu tombol dan diselesaikan oleh node penerima. Jaminan bergulir dikunci tiap putaran dan dikembalikan semua di akhir. ${browserRun.ledger.events.length} kejadian, ${browserRun.attestations.length} tanda tangan hub.`}
+            en={`17 December, no bots and no scripts. Every member ran a Fiber node in their own browser tab (two on aldgate-five.vercel.app, one local), funded by the test top up button. The treasurer created the circle on the site, the other two joined with the invite code, then each round was paid with one tap and settled by the recipient's node. The rolling guarantee was locked every round and all of it was released at the end. ${browserRun.ledger.events.length} events, ${browserRun.attestations.length} hub signatures.`}
+          />
+        </p>
+        <div className="mt-10 space-y-4">
+          {browserRun.circle.rounds.map((r) => {
+            const name = (id: string) => browserRun.circle.members.find((m) => m.id === id)?.displayName ?? id;
+            const secs = r.opensAt && r.settledAt ? Math.round((Date.parse(r.settledAt) - Date.parse(r.opensAt)) / 1000) : 0;
+            return (
+              <div key={r.id} className="card p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-lg font-bold"><L id={`Putaran ${r.number}: lunas ke ${name(r.recipientId)}`} en={`Round ${r.number}: settled to ${name(r.recipientId)}`} /></h3>
+                  <Pill tone="brass"><L id={`${secs} detik dari buka sampai lunas`} en={`${secs} s from open to settled`} /></Pill>
+                </div>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {r.contributions.map((c) => (
+                    <div key={c.paymentHash} className="flex items-center justify-between gap-3 rounded-xl bg-paper px-3 py-2">
+                      <span className="text-sm">{name(c.memberId)}</span>
+                      <span className="hash truncate text-muted">{shortHash(c.paymentHash, 12)}</span>
+                      <Pill tone="brass">{c.status}</Pill>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-6 flex flex-wrap gap-6 text-sm font-semibold">
+          <a href={`${GH}/e2e-results-browser-ckb.json`} className="text-jade underline-offset-4 hover:underline">e2e-results-browser-ckb.json ↗</a>
+          <Link href={`/l/${browserRun.circle.id}`} className="text-jade underline-offset-4 hover:underline"><L id="Buka arisannya" en="Open the circle" /> →</Link>
+        </div>
       </Section>
 
       <Section tone="dark">
