@@ -4,7 +4,7 @@
 
 Aldgate is an arisan, a rotating savings circle, built on Fiber Network hold invoices. Every member's share is locked for the person whose turn it is. When the last share arrives, all of them settle at once. If anyone is missing when the window closes, every share goes back to the person who paid it. Nobody ever holds the pot: not the treasurer, and not us.
 
-[**Live app (testnet)**](https://aldgate-five.vercel.app) · [**Mainnet app**](https://aldgate-mainnet.vercel.app) · [**Demo film (4:04)**](https://youtu.be/EFumJlVKK6k) · [Two minute judge room](https://aldgate-five.vercel.app/coba) · [Proof page](https://aldgate-five.vercel.app/bukti) · [Verify in your browser](https://aldgate-five.vercel.app/verifikasi) · [Submission](SUBMISSION.md) · [Proof log](PROOF.md) · [Internal review](AUDIT.md) · [Operations](OPERATIONS.md)
+[**Live app (testnet)**](https://aldgate-five.vercel.app) Â· [**Mainnet app**](https://aldgate-mainnet.vercel.app) Â· [**Demo film (4:04)**](https://youtu.be/EFumJlVKK6k) Â· [Two minute judge room](https://aldgate-five.vercel.app/coba) Â· [Proof page](https://aldgate-five.vercel.app/bukti) Â· [Verify in your browser](https://aldgate-five.vercel.app/verifikasi) Â· [Submission](SUBMISSION.md) Â· [Proof log](PROOF.md) Â· [Internal review](AUDIT.md) Â· [Operations](OPERATIONS.md)
 
 [![Watch the Aldgate demo film (4:04)](media/demo-thumbnail.jpg)](https://youtu.be/EFumJlVKK6k)
 
@@ -33,7 +33,7 @@ Built by angelraph for **Show Me the Use Case: the Fiber Network Product Hackath
 | Code | 13,916 lines of TypeScript in 105 files: web 6,717, coordinator 4,593, Fiber package 1,680, scripts 926 |
 | Tests | 55, all passing: 29 in the Fiber package, 26 in the coordinator; CI on every push |
 | App | 23 pages, Bahasa Indonesia and English, installable, phone alerts |
-| Commits | 74, from 15 to 17 December 2026 |
+| Commits | 75, from 15 to 17 December 2026 |
 
 ## At a glance
 
@@ -85,13 +85,13 @@ The mainnet circle ran on 17 December 2026 through [aldgate-mainnet.vercel.app](
 | | |
 |---|---|
 | Circle | `c_gra0Fsnrs2TFhw`, 3 members, 2 CKB per share, drawn order (kocok), payer held keys, rolling guarantee |
-| Mainnet hub | node `034c5a22…906c2c`, reachable at `wss://ws-mainnet.91-90-80-176.sslip.io` |
-| Member channels with the hub (funding transactions, all committed on 17 Dec) | [0x1eb2…5c19](https://explorer.nervos.org/transaction/0x1eb2b1d29d66481833193a786810d302841939e179d0723706ff823551bf5c19) (block 21,280,305) · [0x329d…361c](https://explorer.nervos.org/transaction/0x329d12a0aa65545e0158fa34b7fc716400e17f08229b904f665b03875e72361c) (block 21,280,319) · [0x4522…41a0](https://explorer.nervos.org/transaction/0x452268a437473fa65e85e0872260a2a684896484a8e8c93fc6180829829541a0) (block 21,280,395) |
+| Mainnet hub | node `034c5a22â€¦906c2c`, reachable at `wss://ws-mainnet.91-90-80-176.sslip.io` |
+| Member channels with the hub (funding transactions, all committed on 17 Dec) | [0x1eb2â€¦5c19](https://explorer.nervos.org/transaction/0x1eb2b1d29d66481833193a786810d302841939e179d0723706ff823551bf5c19) (block 21,280,305) Â· [0x329dâ€¦361c](https://explorer.nervos.org/transaction/0x329d12a0aa65545e0158fa34b7fc716400e17f08229b904f665b03875e72361c) (block 21,280,319) Â· [0x4522â€¦41a0](https://explorer.nervos.org/transaction/0x452268a437473fa65e85e0872260a2a684896484a8e8c93fc6180829829541a0) (block 21,280,395) |
 | Round 1 | opened 08:04 UTC, settled 08:38 UTC. It stayed open while we fixed mainnet only bugs; 5 share attempts failed and were retried, none was lost |
 | Round 2 | opened 08:39 UTC, settled 08:46 UTC |
 | Round 3 | opened 08:48 UTC, settled 08:55 UTC |
-| Settled payment hashes, round 1 | `0x924a1aa0…aa902b`, `0x3014f964…5e1601` |
-| Record | 67 events, hash chained from 64 zeros to `2978a908…dc86`; 3 hub signatures; seed commitment `0x96856c4b…5617b0` revealed and checked |
+| Settled payment hashes, round 1 | `0x924a1aa0â€¦aa902b`, `0x3014f964â€¦5e1601` |
+| Record | 67 events, hash chained from 64 zeros to `2978a908â€¦dc86`; 3 hub signatures; seed commitment `0x96856c4bâ€¦5617b0` revealed and checked |
 | Evidence | [docs/e2e-results-mainnet-ckb.json](docs/e2e-results-mainnet-ckb.json), also shown on [/bukti](https://aldgate-mainnet.vercel.app/bukti) |
 
 How to check it yourself, without trusting us: recompute every event hash as `sha256(circleId|seq|type|canonical(payload)|at|prevHash)`, check that `sha256(seed)` equals the seed commitment and rerun every draw, verify each hub signature (Ed25519 over `aldgate-attest-v1|round|attempt|recipient|sorted hashes|at`), and check that `sha256(preimage)` is the payment hash for every settled share. The [/verifikasi](https://aldgate-five.vercel.app/verifikasi) page does all of this in your browser.
@@ -177,21 +177,26 @@ All of these ran on real Fiber nodes (fnn v0.10.1) on CKB testnet. The full reco
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph Browser["Each member's browser"]
-    W["Aldgate web app<br/>(Next.js)"]
-    N["Fiber node (WASM)<br/>keys behind passkey"]
-    W --- N
-  end
-  subgraph VPS["Aldgate server"]
-    C["Coordinator<br/>Fastify + Postgres<br/>schedule, record, witness"]
-    H["Fiber hub (fnn)<br/>routes only"]
-    C -- "RPC: watch holds,<br/>sign attestations" --> H
-  end
-  N -- "wss: channels and payments" --> H
-  W -- "HTTPS: circles, rounds,<br/>hashes, alerts" --> C
-  H -- "channels on chain" --> CKB[("CKB")]
+```
+  Each member's browser                          Aldgate server
+ +--------------------------+                  +-------------------------------+
+ |  Aldgate web app         |   HTTPS          |  Coordinator (Fastify)        |
+ |  (Next.js)               | ---------------> |  schedule, hash chained       |
+ |                          |  circles, rounds |  record, alerts, judge room   |
+ |  Fiber node (WASM)       |  hashes, alerts  |  never holds money or keys    |
+ |  keys behind a passkey   |                  +---------------+---------------+
+ |  member agent            |                                  | RPC: watch holds,
+ +------------+-------------+                                  | sign attestations
+              |                                                v
+              |        wss: channels and payments      +---------------+
+              +--------------------------------------> |  Fiber hub    |
+                                                       |  (fnn)        |
+                                                       |  routes only  |
+                                                       +-------+-------+
+                                                               |
+                                                    channels on chain
+                                                               v
+                                                            [ CKB ]
 ```
 
 - **The web app** (`apps/web`) has the landing and information pages, the wallet, circle and treasurer screens, the judge room and the verifier. It is built twice: once for testnet and once for mainnet (`NEXT_PUBLIC_CHAIN`).
